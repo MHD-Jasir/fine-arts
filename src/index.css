@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", "Palatino Linotype", Palatino, serif;
+  --font-sans: "Outfit", "Segoe UI", sans-serif;
+  --color-ink: #1a1440;
+  --color-ink-soft: #4d4568;
+  --color-cream: #fbf6ea;
+  --color-paper: #fffdf8;
+  --color-line: #e6dcc8;
+  --color-coral: #d83a48;
+  --color-amber: #e07a22;
+  --color-gold: #d7a441;
+  --color-violet: #6b2c8a;
+  --color-mask: #2c5a9a;
+  --color-pine: #1c7a4d;
+  --color-danger: #9f1d14;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-coral);
+  outline-offset: 2px;
+}
+
+.festival-wash {
+  background:
+    radial-gradient(900px 420px at 8% -10%, rgb(216 58 72 / 0.16), transparent 60%),
+    radial-gradient(700px 380px at 100% 0%, rgb(107 44 138 / 0.14), transparent 55%),
+    radial-gradient(500px 280px at 70% 120%, rgb(224 122 34 / 0.12), transparent 50%),
+    var(--color-cream);
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  border-radius: 0.5rem;
+  background: var(--color-ink);
+  color: var(--color-cream);
+  padding: 0.5rem 0.75rem;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
