@@ -2,13 +2,19 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Building2,
+  Calendar,
   CalendarDays,
   ChevronRight,
   ExternalLink,
   FileJson,
+  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
+  MinusCircle,
+  ScrollText,
+  Settings,
   Users,
   X,
 } from 'lucide-react'
@@ -57,6 +63,41 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     icon: FileJson,
     permission: 'imports:read',
   },
+  {
+    to: '/admin/penalties',
+    label: 'Penalties',
+    icon: MinusCircle,
+    permission: 'penalties:read',
+  },
+  {
+    to: '/admin/schedule',
+    label: 'Schedule',
+    icon: Calendar,
+    permission: 'schedule:read',
+  },
+  {
+    to: '/admin/announcements',
+    label: 'Announcements',
+    icon: Megaphone,
+    permission: 'announcements:read',
+  },
+  {
+    to: '/admin/templates',
+    label: 'Poster Templates',
+    icon: ImageIcon,
+    permission: 'templates:read',
+  },
+  {
+    to: '/admin/audit-logs',
+    label: 'Audit Logs',
+    icon: ScrollText,
+    permission: 'audit:read',
+  },
+  {
+    to: '/admin/settings',
+    label: 'Settings',
+    icon: Settings,
+  },
 ]
 
 function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
@@ -77,6 +118,14 @@ function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
       departments: 'Departments',
       events: 'Events',
       imports: 'JSON Imports',
+      results: 'Results',
+      history: 'History',
+      penalties: 'Penalties',
+      schedule: 'Schedule',
+      announcements: 'Announcements',
+      templates: 'Poster Templates',
+      'audit-logs': 'Audit Logs',
+      settings: 'Settings',
       new: 'New',
       entries: 'Entries',
     }

@@ -2,12 +2,12 @@ import { Link, useParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
-  Download,
   Medal,
   Users,
 } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
+import { PublicPosterGenerator } from '../../components/data-display/PublicPosterGenerator'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
@@ -70,18 +70,8 @@ export function ResultDetailPage() {
                 ) : null}
               </div>
 
-              {result.status === 'published' &&
-              result.poster?.available &&
-              result.poster.downloadUrl ? (
-                <a
-                  href={result.poster.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-cream px-4 py-2 text-sm font-semibold text-ink transition hover:bg-line/50"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  Result Poster
-                </a>
+              {result.status === 'published' && result.poster?.available ? (
+                <PublicPosterGenerator result={result} />
               ) : null}
             </div>
           </Card>

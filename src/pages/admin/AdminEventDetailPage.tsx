@@ -88,6 +88,12 @@ export function AdminEventDetailPage() {
                 <Users className="h-4 w-4" aria-hidden="true" />
                 Manage Entries
               </Link>
+              <Link
+                to={`/admin/events/${encodeURIComponent(eventId)}/results`}
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-cream px-4 py-2 text-sm font-semibold text-ink transition hover:bg-line/50"
+              >
+                Results & Revisions
+              </Link>
               {canWrite ? (
                 <button
                   type="button"
