@@ -24,12 +24,14 @@ export function usePublicRealtimeInvalidation({
   enabled = true,
 }: PublicRealtimeOptions): void {
   const queryClient = useQueryClient()
+  const serializedKey = JSON.stringify(queryKey)
 
   useEffect(() => {
     if (!enabled) return
 
+    const parsedKey = JSON.parse(serializedKey) as QueryKey
     const invalidate = () => {
-      void queryClient.invalidateQueries({ queryKey })
+      void queryClient.invalidateQueries({ queryKey: parsedKey })
     }
 
     const handleOnline = () => invalidate()
@@ -51,5 +53,5 @@ export function usePublicRealtimeInvalidation({
       window.removeEventListener('online', handleOnline)
       void supabase.removeChannel(channel)
     }
-  }, [channelName, eventName, enabled, queryClient, queryKey])
+  }, [channelName, eventName, enabled, queryClient, serializedKey])
 }
