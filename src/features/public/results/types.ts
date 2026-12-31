@@ -40,6 +40,8 @@ export interface ResultPositionGroup {
   winners: ResultWinnerEntry[]
 }
 
+import type { PosterTemplateLayout } from '../../admin/templates/types'
+
 export interface PublicEventResultDetail {
   eventId: string
   eventName: string
@@ -54,5 +56,12 @@ export interface PublicEventResultDetail {
     available: boolean
     templateId?: string
     downloadUrl?: string
+    festivalDate?: string
+    template?: {
+      imageUrl: string
+      width: number
+      height: number
+      layout: PosterTemplateLayout
+    }
   }
 }

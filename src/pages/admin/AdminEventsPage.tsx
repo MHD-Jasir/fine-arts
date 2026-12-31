@@ -136,6 +136,12 @@ export function AdminEventsPage() {
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               Entries
             </Link>
+            <Link
+              to={`/admin/events/${encodeURIComponent(row.original.eventId)}/results`}
+              className="rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink hover:bg-cream"
+            >
+              Results
+            </Link>
           </div>
         ),
       },

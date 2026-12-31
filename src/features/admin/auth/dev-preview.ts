@@ -26,6 +26,17 @@ export const devPreviewAdminMe: AdminMe = {
     'entries:write',
     'imports:read',
     'imports:write',
+    'results:read',
+    'results:write',
+    'penalties:read',
+    'penalties:write',
+    'schedule:read',
+    'schedule:write',
+    'announcements:read',
+    'announcements:write',
+    'templates:read',
+    'templates:write',
+    'audit:read',
   ],
 }
 
