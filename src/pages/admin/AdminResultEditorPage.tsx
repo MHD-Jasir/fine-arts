@@ -18,6 +18,7 @@ import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
 import { RecallDialog } from '../../components/feedback/RecallDialog'
+import { PositionStudentPicker } from '../../components/results/PositionStudentPicker'
 import { useEventEntries } from '../../features/admin/events/queries'
 import {
   useCreateCorrectionRevision,
@@ -127,6 +128,25 @@ export function AdminResultEditorPage() {
     setDraftWinners((prev) => [...prev, { entryId, position }])
     setSelectedEntryByPos((prev) => ({ ...prev, [position]: '' }))
     setValidationPreview(null)
+  }
+
+  const assignEntryToPosition = (entryId: string, position: 1 | 2 | 3) => {
+    setDraftWinners((prev) => {
+      if (
+        prev.some(
+          (slot) => slot.entryId === entryId && slot.position === position,
+        )
+      ) {
+        return prev
+      }
+      return [...prev, { entryId, position }]
+    })
+    setNotAwardedPositions((prev) => prev.filter((p) => p !== position))
+    setValidationPreview(null)
+    setFeedback({
+      type: 'success',
+      message: `Added winner to ${position === 1 ? '1st' : position === 2 ? '2nd' : '3rd'} place. Remember to save draft when done.`,
+    })
   }
 
   const removeDraftWinner = (index: number) => {
@@ -451,37 +471,60 @@ export function AdminResultEditorPage() {
                         </ul>
                       )}
 
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <select
-                          aria-label={`Select entry for ${heading}`}
-                          value={selectedEntryByPos[position]}
-                          onChange={(e) =>
-                            setSelectedEntryByPos((prev) => ({
-                              ...prev,
-                              [position]: e.target.value,
-                            }))
-                          }
-                          className="flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-coral focus:outline-none"
-                        >
-                          <option value="">Select existing event entry...</option>
-                          {(entriesQuery.data ?? []).map((entry) => (
-                            <option key={entry.entryId} value={entry.entryId}>
-                              {entry.participationType === 'group'
-                                ? `${entry.departmentName} (${entry.members.map((m) => m.fullName).join(', ')})`
-                                : `${entry.members[0]?.fullName ?? 'Participant'} — ${entry.departmentName}`}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          disabled={!selectedEntryByPos[position]}
-                          onClick={() => addWinnerToPosition(position)}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 py-2.5 text-xs font-semibold text-ink hover:bg-line/50 disabled:opacity-50"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          {addLabel}
-                        </button>
-                      </div>
+                      {!notAwardedPositions.includes(position) ? (
+                        <>
+                          <PositionStudentPicker
+                            eventId={revision.eventId}
+                            position={position}
+                            participationType={revision.participationType}
+                            existingEntries={entriesQuery.data ?? []}
+                            onEntryAssigned={assignEntryToPosition}
+                            onError={(msg) =>
+                              setFeedback({ type: 'error', message: msg })
+                            }
+                          />
+
+                          {(entriesQuery.data ?? []).length > 0 ? (
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                              <select
+                                aria-label={`Select entry for ${heading}`}
+                                value={selectedEntryByPos[position]}
+                                onChange={(e) =>
+                                  setSelectedEntryByPos((prev) => ({
+                                    ...prev,
+                                    [position]: e.target.value,
+                                  }))
+                                }
+                                className="flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-coral focus:outline-none"
+                              >
+                                <option value="">
+                                  Or select existing pre-registered entry...
+                                </option>
+                                {(entriesQuery.data ?? []).map((entry) => (
+                                  <option key={entry.entryId} value={entry.entryId}>
+                                    {entry.participationType === 'group'
+                                      ? `${entry.departmentName} (${entry.members.map((m) => m.fullName).join(', ')})`
+                                      : `${entry.members[0]?.fullName ?? 'Participant'} — ${entry.departmentName}`}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={!selectedEntryByPos[position]}
+                                onClick={() => addWinnerToPosition(position)}
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 py-2.5 text-xs font-semibold text-ink hover:bg-line/50 disabled:opacity-50"
+                              >
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                {addLabel}
+                              </button>
+                            </div>
+                          ) : null}
+                        </>
+                      ) : (
+                        <p className="text-xs font-medium text-ink-soft">
+                          Position is marked Not Awarded. Uncheck &ldquo;Mark Not Awarded&rdquo; above to assign winners.
+                        </p>
+                      )}
                     </>
                   ) : publishedItems.length === 0 ? (
                     <p className="text-sm text-ink-soft">No winners listed.</p>

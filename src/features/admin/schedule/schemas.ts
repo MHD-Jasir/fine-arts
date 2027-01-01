@@ -1,11 +1,10 @@
 import { z } from 'zod'
 
 export const scheduleStatusValues = [
-  'Scheduled',
+  'Upcoming',
   'Ongoing',
   'Delayed',
   'Completed',
-  'Cancelled',
 ] as const
 
 export const scheduleFormSchema = z.object({

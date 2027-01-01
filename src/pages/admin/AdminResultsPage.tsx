@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CheckCircle2, FileEdit, History, Medal, Send } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { CheckCircle2, FileEdit, History, Medal, Plus, Send } from 'lucide-react'
 import { Badge, type BadgeVariant } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { SectionHeading } from '../../components/data-display/SectionHeading'
@@ -10,6 +10,7 @@ import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
 import { useAdminAuth } from '../../features/admin/auth/useAdminAuth'
 import { useAdminEvents } from '../../features/admin/events/queries'
+import { createResultDraft } from '../../features/admin/results/api'
 import {
   useAllAdminRevisions,
   useBulkPublishResultRevisions,
@@ -32,6 +33,7 @@ function statusVariant(status: ResultRevisionStatus): BadgeVariant {
 }
 
 export function AdminResultsPage() {
+  const navigate = useNavigate()
   const { hasPermission } = useAdminAuth()
   const canWrite = hasPermission('results:write') || hasPermission('events:write')
 
@@ -39,6 +41,8 @@ export function AdminResultsPage() {
   const eventsQuery = useAdminEvents()
   const bulkPublishMutation = useBulkPublishResultRevisions()
 
+  const [selectedProgramId, setSelectedProgramId] = useState('')
+  const [startingDraft, setStartingDraft] = useState(false)
   const [selectedDraftIds, setSelectedDraftIds] = useState<string[]>([])
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false)
   const [feedback, setFeedback] = useState<{
@@ -91,14 +95,79 @@ export function AdminResultsPage() {
     }
   }
 
+  const handleOpenOrCreateResult = async () => {
+    if (!selectedProgramId) return
+    setFeedback(null)
+    const existingDraft = revisions.find(
+      (r) => r.eventId === selectedProgramId && r.status === 'Draft',
+    )
+    if (existingDraft) {
+      navigate(`/admin/results/${encodeURIComponent(existingDraft.revisionId)}`)
+      return
+    }
+    setStartingDraft(true)
+    try {
+      const created = await createResultDraft(selectedProgramId)
+      navigate(`/admin/results/${encodeURIComponent(created.revisionId)}`)
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Unable to open result draft for this program.',
+      })
+    } finally {
+      setStartingDraft(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <SectionHeading
         as="h1"
         eyebrow="Results Management"
         title="Results Overview & Bulk Publication"
-        subtitle="Manage draft and published results across programs, or publish multiple validated drafts together."
+        subtitle="Select any program to enter 1st, 2nd, and 3rd positions directly, or publish validated drafts together."
       />
+
+      {canWrite ? (
+        <Card className="space-y-3">
+          <h2 className="font-display text-lg font-bold text-ink">
+            Enter Result for a Program
+          </h2>
+          <p className="text-xs text-ink-soft">
+            Select a previously created Individual or Group program. You can
+            search or create students directly while entering 1st, 2nd, and 3rd
+            positions—no advance registration is required.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <select
+              aria-label="Select program to enter result"
+              value={selectedProgramId}
+              onChange={(e) => setSelectedProgramId(e.target.value)}
+              className="flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink"
+            >
+              <option value="">Select a program...</option>
+              {(eventsQuery.data ?? []).map((ev) => (
+                <option key={ev.eventId} value={ev.eventId}>
+                  {ev.name} ({ev.stageType === 'onstage' ? 'On-Stage' : 'Off-Stage'} ·{' '}
+                  {ev.participationType === 'group' ? 'Group' : 'Individual'})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!selectedProgramId || startingDraft}
+              onClick={() => void handleOpenOrCreateResult()}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {startingDraft ? 'Opening...' : 'Enter / Edit Result'}
+            </button>
+          </div>
+        </Card>
+      ) : null}
 
       {feedback ? (
         <div

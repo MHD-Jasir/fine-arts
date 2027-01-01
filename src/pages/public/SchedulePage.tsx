@@ -9,7 +9,6 @@ import {
   PauseCircle,
   PlayCircle,
   Printer,
-  XCircle,
 } from 'lucide-react'
 import { env, isApiConfigured } from '../../config/env'
 import { Badge, type BadgeVariant } from '../../components/data-display/Badge'
@@ -34,9 +33,7 @@ function statusMeta(status: ScheduleItemStatus): {
       return { variant: 'amber', icon: PauseCircle }
     case 'Completed':
       return { variant: 'pine', icon: CheckCircle2 }
-    case 'Cancelled':
-      return { variant: 'danger', icon: XCircle }
-    case 'Scheduled':
+    case 'Upcoming':
     default:
       return { variant: 'mask', icon: Clock }
   }
@@ -67,18 +64,18 @@ export function SchedulePage() {
       <SectionHeading
         as="h1"
         eyebrow="Stage & Venue"
-        title="Competition Timetable"
+        title="Festival Schedule"
         subtitle="Authoritative stage timings, venues, and live program statuses."
         action={
           isApiConfigured ? (
             <a
-              href={`${env.VITE_API_BASE_URL.replace(/\/+$/, '')}/downloads/timetable.pdf`}
+              href={`${env.VITE_API_BASE_URL.replace(/\/+$/, '')}/downloads/schedule.pdf`}
               target="_blank"
               rel="noreferrer"
               className="no-print inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download Timetable PDF
+              Download Schedule PDF
             </a>
           ) : (
             <button

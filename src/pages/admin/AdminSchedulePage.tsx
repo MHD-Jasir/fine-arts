@@ -15,6 +15,7 @@ import {
   useAdminSchedule,
   useCreateScheduleItem,
   useUpdateScheduleItem,
+  useUpdateScheduleStatus,
 } from '../../features/admin/schedule/queries'
 import {
   scheduleFormSchema,
@@ -22,6 +23,7 @@ import {
   type ScheduleFormValues,
 } from '../../features/admin/schedule/schemas'
 import type { AdminScheduleItem } from '../../features/admin/schedule/types'
+import type { ScheduleItemStatus } from '../../features/public/schedule/types'
 import { formatDateTime } from '../../lib/utils'
 
 export function AdminSchedulePage() {
@@ -32,6 +34,7 @@ export function AdminSchedulePage() {
   const eventsQuery = useAdminEvents()
   const createMutation = useCreateScheduleItem()
   const updateMutation = useUpdateScheduleItem()
+  const updateStatusMutation = useUpdateScheduleStatus()
 
   const [editingItem, setEditingItem] = useState<AdminScheduleItem | null>(null)
   const [dateFilter, setDateFilter] = useState('')
@@ -56,7 +59,7 @@ export function AdminSchedulePage() {
       startTime: '',
       endTime: '',
       venue: '',
-      status: 'Scheduled',
+      status: 'Upcoming',
       adminNote: '',
     },
   })
@@ -122,7 +125,7 @@ export function AdminSchedulePage() {
         startTime: '',
         endTime: '',
         venue: '',
-        status: 'Scheduled',
+        status: 'Upcoming',
         adminNote: '',
       })
     } catch (err) {
@@ -139,7 +142,7 @@ export function AdminSchedulePage() {
       <SectionHeading
         as="h1"
         eyebrow="Operations"
-        title="Timetable Management"
+        title="Schedule Management"
         subtitle="Review and edit program scheduling information, venues, and operational statuses."
       />
 
@@ -396,14 +399,55 @@ export function AdminSchedulePage() {
                 </p>
               </div>
               {canWrite ? (
-                <button
-                  type="button"
-                  onClick={() => startEdit(item)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:bg-line/50"
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  Edit
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+                    <span className="sr-only">Update status for {item.title}</span>
+                    <select
+                      aria-label={`Update status for ${item.title}`}
+                      value={item.status}
+                      disabled={updateStatusMutation.isPending}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value as ScheduleItemStatus
+                        setFeedback(null)
+                        void updateStatusMutation
+                          .mutateAsync({
+                            scheduleId: item.scheduleId,
+                            status: nextStatus,
+                          })
+                          .then(() => {
+                            setFeedback({
+                              type: 'success',
+                              message: `Updated status for "${item.title}" to ${nextStatus}.`,
+                            })
+                          })
+                          .catch((err) => {
+                            setFeedback({
+                              type: 'error',
+                              message:
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Unable to update status.',
+                            })
+                          })
+                      }}
+                      className="rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink"
+                    >
+                      {scheduleStatusValues.map((statusVal) => (
+                        <option key={statusVal} value={statusVal}>
+                          {statusVal}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:bg-line/50"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit Schedule
+                  </button>
+                </div>
               ) : null}
             </Card>
           ))}

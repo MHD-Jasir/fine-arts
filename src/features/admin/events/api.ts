@@ -104,7 +104,7 @@ export async function createProgram(
                 startTime: payload.startTime ?? '',
                 endTime: payload.endTime ?? '',
                 venue: payload.venue ?? 'TBA',
-                status: 'Scheduled',
+                status: 'Upcoming',
                 updatedAt: new Date().toISOString(),
               },
             ]
@@ -195,14 +195,13 @@ export async function createIndividualEntry(
     const store = loadDevStore()
     const student = store.students.find((s) => s.studentId === payload.studentId)
     if (!student) throw new Error('Student record not found.')
-    if (
-      store.entries.some(
-        (e) =>
-          e.eventId === eventId &&
-          e.members.some((m) => m.studentId === payload.studentId),
-      )
-    ) {
-      throw new Error('This student is already entered in this program.')
+    const existingEntry = store.entries.find(
+      (e) =>
+        e.eventId === eventId &&
+        e.members.some((m) => m.studentId === payload.studentId),
+    )
+    if (existingEntry) {
+      return existingEntry
     }
     const created: AdminEventEntry = {
       entryId: makeDevId('ent'),

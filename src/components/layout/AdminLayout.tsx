@@ -81,8 +81,8 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     permission: 'penalties:read',
   },
   {
-    to: '/admin/timetable',
-    label: 'Timetable',
+    to: '/admin/schedule',
+    label: 'Schedule',
     icon: Calendar,
     permission: 'schedule:read',
   },
@@ -123,8 +123,8 @@ function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
       results: 'Results',
       history: 'History',
       penalties: 'Department Penalties',
-      timetable: 'Timetable',
-      schedule: 'Timetable',
+      timetable: 'Schedule',
+      schedule: 'Schedule',
       announcements: 'Announcements',
       templates: 'Result Templates',
       settings: 'Edition Settings',
@@ -250,7 +250,7 @@ export function AdminLayout() {
           />
           <aside
             aria-label="Mobile admin navigation"
-            className="relative z-10 w-72 max-w-full border-r border-line bg-paper shadow-xl"
+            className="relative z-10 h-full w-72 max-w-full overflow-y-auto border-r border-line bg-paper shadow-xl"
           >
             <button
               type="button"
@@ -274,6 +274,7 @@ export function AdminLayout() {
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation menu"
+                aria-expanded={drawerOpen}
                 className="rounded-xl border border-line bg-paper p-2 text-ink hover:bg-cream lg:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />

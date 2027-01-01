@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, Download, FileText, Printer, Trophy } from 'lucide-react'
+import { Calendar, Download, FileText, Printer } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { SectionHeading } from '../../components/data-display/SectionHeading'
@@ -26,7 +26,7 @@ export function DownloadsPage() {
     [resultsQuery.data],
   )
 
-  const hasTimetable = (scheduleQuery.data ?? []).length > 0
+  const hasSchedule = (scheduleQuery.data ?? []).length > 0
 
   return (
     <div className="space-y-8">
@@ -34,46 +34,46 @@ export function DownloadsPage() {
         as="h1"
         eyebrow="Public Documents"
         title="Official PDF Downloads"
-        subtitle="Download published timetable and competition result documents without signing in."
+        subtitle="Download published schedule and competition result documents without signing in."
       />
 
-      {/* Core Edition Downloads */}
-      <div className="grid gap-4 md:grid-cols-3">
+      {/* Core Downloads: Schedule + All Published Results */}
+      <div className="grid gap-4 md:grid-cols-2">
         <Card className="flex flex-col justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-mask">
               <Calendar className="h-5 w-5" aria-hidden="true" />
               <span className="text-xs font-semibold uppercase tracking-wide">
-                Timetable
+                Schedule
               </span>
             </div>
             <h2 className="font-display text-lg font-bold text-ink">
-              Complete Competition Timetable
+              Complete Competition Schedule
             </h2>
             <p className="text-sm text-ink-soft">
               Chronological schedule of all published On-Stage and Off-Stage
               programs, dates, timings, and venues.
             </p>
           </div>
-          {!hasTimetable && !scheduleQuery.isLoading ? (
+          {!hasSchedule && !scheduleQuery.isLoading ? (
             <Badge variant="neutral">Not yet published</Badge>
           ) : isApiConfigured ? (
             <a
-              href={buildDownloadUrl('/downloads/timetable.pdf')}
+              href={buildDownloadUrl('/downloads/schedule.pdf')}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download Timetable PDF
+              Download Schedule PDF
             </a>
           ) : (
             <Link
-              to="/timetable"
+              to="/schedule"
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-cream px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-line/50"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
-              Open Printable Timetable
+              Open Printable Schedule
             </Link>
           )}
         </Card>
@@ -87,11 +87,11 @@ export function DownloadsPage() {
               </span>
             </div>
             <h2 className="font-display text-lg font-bold text-ink">
-              All Published Results Together
+              All Published Results
             </h2>
             <p className="text-sm text-ink-soft">
               Single compiled PDF containing every currently active published
-              program result.
+              program result, excluding drafts and withdrawn items.
             </p>
           </div>
           {publishedResults.length === 0 ? (
@@ -104,7 +104,7 @@ export function DownloadsPage() {
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download All Results PDF
+              Download All Published Results PDF
             </a>
           ) : (
             <button
@@ -115,44 +115,6 @@ export function DownloadsPage() {
               <Printer className="h-4 w-4" aria-hidden="true" />
               Print / Save as PDF
             </button>
-          )}
-        </Card>
-
-        <Card className="flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-pine">
-              <Trophy className="h-5 w-5" aria-hidden="true" />
-              <span className="text-xs font-semibold uppercase tracking-wide">
-                Edition Compendium
-              </span>
-            </div>
-            <h2 className="font-display text-lg font-bold text-ink">
-              Current Edition Results Set
-            </h2>
-            <p className="text-sm text-ink-soft">
-              Complete set of results published so far in the current edition,
-              excluding drafts and withdrawn items.
-            </p>
-          </div>
-          {publishedResults.length === 0 ? (
-            <Badge variant="neutral">No published results yet</Badge>
-          ) : isApiConfigured ? (
-            <a
-              href={buildDownloadUrl('/downloads/edition-results-set.pdf')}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download Edition Set PDF
-            </a>
-          ) : (
-            <Link
-              to="/results"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-cream px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-line/50"
-            >
-              View Published Results
-            </Link>
           )}
         </Card>
       </div>

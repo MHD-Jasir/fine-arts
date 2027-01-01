@@ -2,6 +2,7 @@ import { isApiConfigured } from '../../../config/env'
 import { apiRequest } from '../../../lib/api-client'
 import { isDevPreviewSessionActive } from '../auth/dev-preview'
 import { loadDevStore, makeDevId, updateDevStore } from '../dev-store'
+import type { ScheduleItemStatus } from '../../public/schedule/types'
 import type { AdminScheduleItem, ScheduleItemPayload } from './types'
 
 export const adminScheduleKeys = {
@@ -74,6 +75,36 @@ export async function updateAdminScheduleItem(
     {
       method: 'PATCH',
       body: payload,
+    },
+  )
+}
+
+export async function updateAdminScheduleStatus(
+  scheduleId: string,
+  status: ScheduleItemStatus,
+): Promise<AdminScheduleItem> {
+  if (!isApiConfigured && isDevPreviewSessionActive()) {
+    let updated: AdminScheduleItem | undefined
+    updateDevStore((prev) => ({
+      ...prev,
+      schedule: prev.schedule.map((item) => {
+        if (item.scheduleId !== scheduleId) return item
+        updated = {
+          ...item,
+          status,
+          updatedAt: new Date().toISOString(),
+        }
+        return updated
+      }),
+    }))
+    if (!updated) throw new Error('Schedule item not found.')
+    return updated
+  }
+  return apiRequest<AdminScheduleItem>(
+    `/admin/schedule/${encodeURIComponent(scheduleId)}/status`,
+    {
+      method: 'PATCH',
+      body: { status },
     },
   )
 }
