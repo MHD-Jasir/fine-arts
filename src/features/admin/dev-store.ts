@@ -57,6 +57,15 @@ export interface DevTeamRecord {
   createdAt: string
 }
 
+export interface SubAdminRecord {
+  subAdminId: string
+  fullName: string
+  email: string
+  password?: string
+  active: boolean
+  createdAt: string
+}
+
 export interface DevStoreState {
   edition: EditionSettingsState
   departments: AdminDepartment[]
@@ -70,6 +79,7 @@ export interface DevStoreState {
   schedule: AdminScheduleItem[]
   announcements: AdminAnnouncement[]
   templates: ResultTemplate[]
+  subAdmins: SubAdminRecord[]
 }
 
 const STORAGE_KEY = 'gulrang_dev_store_v1'
@@ -125,6 +135,7 @@ function createInitialState(): DevStoreState {
     schedule: [...devAdminSchedule],
     announcements: [...devAdminAnnouncements],
     templates: [...devAdminTemplates],
+    subAdmins: [],
   }
 }
 

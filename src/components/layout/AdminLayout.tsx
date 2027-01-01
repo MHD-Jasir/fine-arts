@@ -14,8 +14,7 @@ import {
   Menu,
   MinusCircle,
   Settings,
-  Users,
-  UsersRound,
+  ShieldCheck,
   X,
 } from 'lucide-react'
 import { brandingConfig } from '../../config/branding'
@@ -29,6 +28,7 @@ interface NavItem {
   label: string
   icon: typeof LayoutDashboard
   permission?: AdminPermission
+  mainAdminOnly?: boolean
   end?: boolean
 }
 
@@ -43,30 +43,20 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     to: '/admin/edition',
     label: 'Edition Settings',
     icon: Settings,
+    mainAdminOnly: true,
   },
   {
     to: '/admin/departments',
     label: 'Departments',
     icon: Building2,
     permission: 'departments:read',
-  },
-  {
-    to: '/admin/students',
-    label: 'Students',
-    icon: Users,
-    permission: 'students:read',
+    mainAdminOnly: true,
   },
   {
     to: '/admin/programs',
     label: 'Programs',
     icon: CalendarDays,
     permission: 'events:read',
-  },
-  {
-    to: '/admin/teams',
-    label: 'Group Teams',
-    icon: UsersRound,
-    permission: 'entries:read',
   },
   {
     to: '/admin/results',
@@ -79,24 +69,34 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     label: 'Department Penalties',
     icon: MinusCircle,
     permission: 'penalties:read',
+    mainAdminOnly: true,
   },
   {
-    to: '/admin/schedule',
+    to: '/admin/timetable',
     label: 'Schedule',
     icon: Calendar,
     permission: 'schedule:read',
+    mainAdminOnly: true,
   },
   {
     to: '/admin/announcements',
     label: 'Announcements',
     icon: Megaphone,
     permission: 'announcements:read',
+    mainAdminOnly: true,
   },
   {
     to: '/admin/templates',
     label: 'Result Templates',
     icon: ImageIcon,
     permission: 'templates:read',
+    mainAdminOnly: true,
+  },
+  {
+    to: '/admin/sub-admins',
+    label: 'Sub-Admins',
+    icon: ShieldCheck,
+    mainAdminOnly: true,
   },
 ]
 
@@ -115,11 +115,9 @@ function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
     const isLast = i === segments.length - 1
     const labelMap: Record<string, string> = {
       edition: 'Edition Settings',
-      students: 'Students',
       departments: 'Departments',
       programs: 'Programs',
       events: 'Programs',
-      teams: 'Group Teams',
       results: 'Results',
       history: 'History',
       penalties: 'Department Penalties',
@@ -127,6 +125,7 @@ function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
       schedule: 'Schedule',
       announcements: 'Announcements',
       templates: 'Result Templates',
+      'sub-admins': 'Sub-Admins',
       settings: 'Edition Settings',
       new: 'New',
       entries: 'Entries',
@@ -141,7 +140,7 @@ function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
 export function AdminLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const location = useLocation()
-  const { me, isDevPreview, hasPermission, logout } = useAdminAuth()
+  const { me, isMainAdmin, isDevPreview, hasPermission, logout } = useAdminAuth()
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -157,7 +156,9 @@ export function AdminLayout() {
   }, [drawerOpen])
 
   const visibleNavItems = ADMIN_NAV_ITEMS.filter(
-    (item) => !item.permission || hasPermission(item.permission),
+    (item) =>
+      (!item.mainAdminOnly || isMainAdmin) &&
+      (!item.permission || hasPermission(item.permission)),
   )
 
   const breadcrumbs = getBreadcrumbs(location.pathname)

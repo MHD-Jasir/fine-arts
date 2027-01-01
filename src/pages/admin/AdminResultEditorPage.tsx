@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   History,
   Medal,
-  Plus,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -42,21 +41,18 @@ interface DraftWinnerSlot {
   position: 1 | 2 | 3
 }
 
-const POSITIONS: { position: 1 | 2 | 3; heading: string; addLabel: string }[] = [
+const POSITIONS: { position: 1 | 2 | 3; heading: string }[] = [
   {
     position: 1,
     heading: 'FIRST PLACE',
-    addLabel: '+ Add another first-place winner',
   },
   {
     position: 2,
     heading: 'SECOND PLACE',
-    addLabel: '+ Add another second-place winner',
   },
   {
     position: 3,
     heading: 'THIRD PLACE',
-    addLabel: '+ Add third-place winner',
   },
 ]
 
@@ -79,9 +75,6 @@ export function AdminResultEditorPage() {
 
   const [draftWinners, setDraftWinners] = useState<DraftWinnerSlot[]>([])
   const [notAwardedPositions, setNotAwardedPositions] = useState<(1 | 2 | 3)[]>([])
-  const [selectedEntryByPos, setSelectedEntryByPos] = useState<
-    Record<1 | 2 | 3, string>
-  >({ 1: '', 2: '', 3: '' })
   const [validationPreview, setValidationPreview] =
     useState<ResultValidationPreview | null>(null)
   const [confirmPublishOpen, setConfirmPublishOpen] = useState(false)
@@ -121,14 +114,6 @@ export function AdminResultEditorPage() {
 
   const isDraft = revision?.status === 'Draft'
   const isPublished = revision?.status === 'Published'
-
-  const addWinnerToPosition = (position: 1 | 2 | 3) => {
-    const entryId = selectedEntryByPos[position]
-    if (!entryId) return
-    setDraftWinners((prev) => [...prev, { entryId, position }])
-    setSelectedEntryByPos((prev) => ({ ...prev, [position]: '' }))
-    setValidationPreview(null)
-  }
 
   const assignEntryToPosition = (entryId: string, position: 1 | 2 | 3) => {
     setDraftWinners((prev) => {
@@ -393,7 +378,7 @@ export function AdminResultEditorPage() {
 
           {/* Grouped Positions (1st, 2nd, 3rd) */}
           <div className="space-y-4">
-            {POSITIONS.map(({ position, heading, addLabel }) => {
+            {POSITIONS.map(({ position, heading }) => {
               const slotItems = draftWinners
                 .map((slot, index) => ({ slot, index }))
                 .filter(({ slot }) => slot.position === position)
@@ -472,54 +457,16 @@ export function AdminResultEditorPage() {
                       )}
 
                       {!notAwardedPositions.includes(position) ? (
-                        <>
-                          <PositionStudentPicker
-                            eventId={revision.eventId}
-                            position={position}
-                            participationType={revision.participationType}
-                            existingEntries={entriesQuery.data ?? []}
-                            onEntryAssigned={assignEntryToPosition}
-                            onError={(msg) =>
-                              setFeedback({ type: 'error', message: msg })
-                            }
-                          />
-
-                          {(entriesQuery.data ?? []).length > 0 ? (
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                              <select
-                                aria-label={`Select entry for ${heading}`}
-                                value={selectedEntryByPos[position]}
-                                onChange={(e) =>
-                                  setSelectedEntryByPos((prev) => ({
-                                    ...prev,
-                                    [position]: e.target.value,
-                                  }))
-                                }
-                                className="flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-coral focus:outline-none"
-                              >
-                                <option value="">
-                                  Or select existing pre-registered entry...
-                                </option>
-                                {(entriesQuery.data ?? []).map((entry) => (
-                                  <option key={entry.entryId} value={entry.entryId}>
-                                    {entry.participationType === 'group'
-                                      ? `${entry.departmentName} (${entry.members.map((m) => m.fullName).join(', ')})`
-                                      : `${entry.members[0]?.fullName ?? 'Participant'} — ${entry.departmentName}`}
-                                  </option>
-                                ))}
-                              </select>
-                              <button
-                                type="button"
-                                disabled={!selectedEntryByPos[position]}
-                                onClick={() => addWinnerToPosition(position)}
-                                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 py-2.5 text-xs font-semibold text-ink hover:bg-line/50 disabled:opacity-50"
-                              >
-                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                {addLabel}
-                              </button>
-                            </div>
-                          ) : null}
-                        </>
+                        <PositionStudentPicker
+                          eventId={revision.eventId}
+                          position={position}
+                          participationType={revision.participationType}
+                          existingEntries={entriesQuery.data ?? []}
+                          onEntryAssigned={assignEntryToPosition}
+                          onError={(msg) =>
+                            setFeedback({ type: 'error', message: msg })
+                          }
+                        />
                       ) : (
                         <p className="text-xs font-medium text-ink-soft">
                           Position is marked Not Awarded. Uncheck &ldquo;Mark Not Awarded&rdquo; above to assign winners.

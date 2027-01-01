@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil, Power, Save, Users, X } from 'lucide-react'
+import { ArrowLeft, Pencil, Power, Save, X } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
@@ -9,7 +9,6 @@ import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
 import { useAdminAuth } from '../../features/admin/auth/useAdminAuth'
 import {
   useAdminEventDetail,
-  useEventEntries,
   useSetEventStatus,
   useUpdateAdminEvent,
 } from '../../features/admin/events/queries'
@@ -20,7 +19,6 @@ export function AdminEventDetailPage() {
   const canWrite = hasPermission('events:write')
 
   const eventQuery = useAdminEventDetail(eventId)
-  const entriesQuery = useEventEntries(eventId)
   const statusMutation = useSetEventStatus(eventId)
   const updateMutation = useUpdateAdminEvent(eventId)
 
@@ -144,15 +142,8 @@ export function AdminEventDetailPage() {
 
             <div className="flex flex-wrap gap-2">
               <Link
-                to={`/admin/events/${encodeURIComponent(eventId)}/entries`}
-                className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-cream transition hover:bg-ink/90"
-              >
-                <Users className="h-4 w-4" aria-hidden="true" />
-                Manage Entries
-              </Link>
-              <Link
                 to={`/admin/events/${encodeURIComponent(eventId)}/results`}
-                className="inline-flex items-center gap-2 rounded-xl border border-line bg-cream px-4 py-2 text-sm font-semibold text-ink transition hover:bg-line/50"
+                className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-cream transition hover:bg-ink/90"
               >
                 Results & Revisions
               </Link>
@@ -353,49 +344,6 @@ export function AdminEventDetailPage() {
               </form>
             </Card>
           ) : null}
-
-          <Card className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-ink">
-                Registered Entries
-              </h2>
-              <Link
-                to={`/admin/events/${encodeURIComponent(eventId)}/entries`}
-                className="text-sm font-semibold text-coral hover:underline"
-              >
-                Open entry manager
-              </Link>
-            </div>
-
-            {entriesQuery.isLoading ? (
-              <LoadingSkeleton lines={3} label="Loading entries" />
-            ) : entriesQuery.isError ? (
-              <ErrorState
-                error={entriesQuery.error}
-                onRetry={() => void entriesQuery.refetch()}
-              />
-            ) : !entriesQuery.data || entriesQuery.data.length === 0 ? (
-              <p className="text-sm text-ink-soft">
-                No participant entries added yet. Add entries before entering
-                results.
-              </p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {entriesQuery.data.map((entry) => (
-                  <li key={entry.entryId} className="py-3 text-sm">
-                    <p className="font-semibold text-ink">
-                      {entry.participationType === 'group'
-                        ? `Department: ${entry.departmentName}`
-                        : entry.members[0]?.fullName ?? 'Participant'}
-                    </p>
-                    <p className="text-xs text-ink-soft">
-                      {entry.members.map((m) => m.fullName).join(', ')}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
         </div>
       )}
 

@@ -35,15 +35,6 @@ export function AdminDashboardPage() {
 
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-3">
-        {hasPermission('students:write') ? (
-          <Link
-            to="/admin/students/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Student
-          </Link>
-        ) : null}
         {hasPermission('events:write') ? (
           <Link
             to="/admin/programs/new"

@@ -12,11 +12,13 @@ import { LoadingSkeleton } from '../feedback/LoadingSkeleton'
 interface ProtectedRouteProps {
   children: ReactNode
   requiredPermission?: AdminPermission
+  mainAdminOnly?: boolean
 }
 
 export function ProtectedRoute({
   children,
   requiredPermission,
+  mainAdminOnly = false,
 }: ProtectedRouteProps) {
   const location = useLocation()
   const {
@@ -24,6 +26,7 @@ export function ProtectedRoute({
     isSessionLoading,
     isAuthenticated,
     me,
+    isMainAdmin,
     isMeLoading,
     meError,
     refetchMe,
@@ -32,7 +35,10 @@ export function ProtectedRoute({
   } = useAdminAuth()
 
   if (isDevPreview) {
-    if (requiredPermission && !hasPermission(requiredPermission)) {
+    if (
+      (mainAdminOnly && !isMainAdmin) ||
+      (requiredPermission && !hasPermission(requiredPermission))
+    ) {
       return (
         <div className="mx-auto max-w-xl px-4 py-16">
           <Card className="space-y-4 border-danger/25">
@@ -171,7 +177,10 @@ export function ProtectedRoute({
     )
   }
 
-  if (requiredPermission && !hasPermission(requiredPermission)) {
+  if (
+    (mainAdminOnly && !isMainAdmin) ||
+    (requiredPermission && !hasPermission(requiredPermission))
+  ) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16">
         <Card className="space-y-4 border-danger/25">

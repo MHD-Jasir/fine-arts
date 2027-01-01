@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Plus, Users } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { DataTable } from '../../components/data-display/DataTable'
@@ -128,13 +128,6 @@ export function AdminEventsPage() {
               className="rounded-lg border border-line bg-cream px-2.5 py-1 text-xs font-semibold text-ink hover:bg-line/50"
             >
               Details
-            </Link>
-            <Link
-              to={`/admin/events/${encodeURIComponent(row.original.eventId)}/entries`}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-coral hover:bg-cream"
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              Entries
             </Link>
             <Link
               to={`/admin/events/${encodeURIComponent(row.original.eventId)}/results`}

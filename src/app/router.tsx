@@ -6,7 +6,6 @@ import { AdminAnnouncementsPage } from '../pages/admin/AdminAnnouncementsPage'
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage'
 import { AdminDepartmentsPage } from '../pages/admin/AdminDepartmentsPage'
 import { AdminEventDetailPage } from '../pages/admin/AdminEventDetailPage'
-import { AdminEventEntriesPage } from '../pages/admin/AdminEventEntriesPage'
 import { AdminEventNewPage } from '../pages/admin/AdminEventNewPage'
 import { AdminEventResultsPage } from '../pages/admin/AdminEventResultsPage'
 import { AdminEventsPage } from '../pages/admin/AdminEventsPage'
@@ -17,10 +16,7 @@ import { AdminResultHistoryPage } from '../pages/admin/AdminResultHistoryPage'
 import { AdminResultsPage } from '../pages/admin/AdminResultsPage'
 import { AdminSchedulePage } from '../pages/admin/AdminSchedulePage'
 import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage'
-import { AdminStudentDetailPage } from '../pages/admin/AdminStudentDetailPage'
-import { AdminStudentNewPage } from '../pages/admin/AdminStudentNewPage'
-import { AdminStudentsPage } from '../pages/admin/AdminStudentsPage'
-import { AdminTeamsPage } from '../pages/admin/AdminTeamsPage'
+import { AdminSubAdminsPage } from '../pages/admin/AdminSubAdminsPage'
 import { AdminTemplatesPage } from '../pages/admin/AdminTemplatesPage'
 import { AnnouncementDetailPage } from '../pages/public/AnnouncementDetailPage'
 import { AnnouncementsPage } from '../pages/public/AnnouncementsPage'
@@ -77,40 +73,24 @@ export const router = createBrowserRouter([
       { index: true, element: <AdminDashboardPage /> },
       {
         path: 'edition',
-        element: <AdminSettingsPage />,
+        element: (
+          <ProtectedRoute mainAdminOnly>
+            <AdminSettingsPage />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'settings',
-        element: <AdminSettingsPage />,
-      },
-      {
-        path: 'students',
         element: (
-          <ProtectedRoute requiredPermission="students:read">
-            <AdminStudentsPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'students/new',
-        element: (
-          <ProtectedRoute requiredPermission="students:write">
-            <AdminStudentNewPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'students/:studentId',
-        element: (
-          <ProtectedRoute requiredPermission="students:read">
-            <AdminStudentDetailPage />
+          <ProtectedRoute mainAdminOnly>
+            <AdminSettingsPage />
           </ProtectedRoute>
         ),
       },
       {
         path: 'departments',
         element: (
-          <ProtectedRoute requiredPermission="departments:read">
+          <ProtectedRoute requiredPermission="departments:read" mainAdminOnly>
             <AdminDepartmentsPage />
           </ProtectedRoute>
         ),
@@ -136,14 +116,6 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute requiredPermission="events:read">
             <AdminEventDetailPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'programs/:eventId/entries',
-        element: (
-          <ProtectedRoute requiredPermission="entries:read">
-            <AdminEventEntriesPage />
           </ProtectedRoute>
         ),
       },
@@ -180,26 +152,10 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: 'events/:eventId/entries',
-        element: (
-          <ProtectedRoute requiredPermission="entries:read">
-            <AdminEventEntriesPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
         path: 'events/:eventId/results',
         element: (
           <ProtectedRoute requiredPermission="results:read">
             <AdminEventResultsPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'teams',
-        element: (
-          <ProtectedRoute requiredPermission="entries:read">
-            <AdminTeamsPage />
           </ProtectedRoute>
         ),
       },
@@ -230,8 +186,16 @@ export const router = createBrowserRouter([
       {
         path: 'penalties',
         element: (
-          <ProtectedRoute requiredPermission="penalties:read">
+          <ProtectedRoute requiredPermission="penalties:read" mainAdminOnly>
             <AdminPenaltiesPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'sub-admins',
+        element: (
+          <ProtectedRoute mainAdminOnly>
+            <AdminSubAdminsPage />
           </ProtectedRoute>
         ),
       },

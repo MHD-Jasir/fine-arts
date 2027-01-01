@@ -5,7 +5,7 @@ import { isApiConfigured, isSupabaseConfigured } from '../../../config/env'
 import { getSupabaseClient } from '../../../lib/supabase'
 import { adminAuthKeys, fetchAdminMe, signOutAdmin } from './api'
 import {
-  devPreviewAdminMe,
+  getDevPreviewAdminMe,
   isDevPreviewSessionActive,
   signOutDevPreview,
 } from './dev-preview'
@@ -77,7 +77,13 @@ export function useAdminAuth() {
     queryClient.removeQueries({ queryKey: ['admin'] })
   }
 
-  const effectiveMe = isDevPreview ? devPreviewAdminMe : meQuery.data
+  const effectiveMe = isDevPreview ? getDevPreviewAdminMe() : meQuery.data
+
+  const isMainAdmin = Boolean(
+    effectiveMe &&
+      (effectiveMe.role.toLowerCase() === 'admin' ||
+        effectiveMe.role.toLowerCase() === 'super_admin'),
+  )
 
   const hasPermission = (permission: AdminPermission): boolean => {
     const me = effectiveMe
@@ -97,6 +103,7 @@ export function useAdminAuth() {
     isSessionLoading,
     isAuthenticated: Boolean(session) || isDevPreview,
     me: effectiveMe,
+    isMainAdmin,
     isMeLoading: isDevPreview ? false : meQuery.isLoading,
     meError: isDevPreview ? null : meQuery.error,
     refetchMe: meQuery.refetch,
