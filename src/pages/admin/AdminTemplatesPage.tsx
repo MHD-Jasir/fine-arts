@@ -3,6 +3,7 @@ import { CheckCircle2, Image as ImageIcon, Save, Upload } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { SectionHeading } from '../../components/data-display/SectionHeading'
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
@@ -44,6 +45,13 @@ export function AdminTemplatesPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [templateName, setTemplateName] = useState('')
   const [uploadFile, setUploadFile] = useState<File | null>(null)
+  const [uploadDimensions, setUploadDimensions] = useState<{
+    width: number
+    height: number
+  }>({ width: 1080, height: 1350 })
+  const [activateTarget, setActivateTarget] = useState<ResultTemplate | null>(
+    null,
+  )
   const [isUploading, setIsUploading] = useState(false)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
@@ -107,6 +115,19 @@ export function AdminTemplatesPage() {
       return
     }
     setUploadFile(file)
+    const objectUrl = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      setUploadDimensions({
+        width: img.naturalWidth || 1080,
+        height: img.naturalHeight || 1350,
+      })
+      URL.revokeObjectURL(objectUrl)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+    }
+    img.src = objectUrl
   }
 
   const handleUploadTemplate = async () => {
@@ -122,8 +143,8 @@ export function AdminTemplatesPage() {
       const created = await registerMutation.mutateAsync({
         name: templateName.trim(),
         storagePath: signed.storagePath,
-        width: 1080,
-        height: 1350,
+        width: uploadDimensions.width,
+        height: uploadDimensions.height,
         layout: layoutDraft ?? { fields: [] },
       })
       setSelectedTemplate(created)
@@ -274,16 +295,25 @@ export function AdminTemplatesPage() {
                   className="rounded-xl border border-line bg-cream/50 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedTemplate(tpl)
-                        setLayoutDraft(tpl.layout)
-                      }}
-                      className="text-left text-sm font-semibold text-ink hover:text-coral"
-                    >
-                      {tpl.name}
-                    </button>
+                    <div className="flex items-center gap-2.5">
+                      {tpl.imageUrl ? (
+                        <img
+                          src={tpl.imageUrl}
+                          alt={`${tpl.name} thumbnail`}
+                          className="h-10 w-10 rounded-lg border border-line object-cover"
+                        />
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTemplate(tpl)
+                          setLayoutDraft(tpl.layout)
+                        }}
+                        className="text-left text-sm font-semibold text-ink hover:text-coral"
+                      >
+                        {tpl.name}
+                      </button>
+                    </div>
                     {tpl.active ? (
                       <Badge variant="pine">Active</Badge>
                     ) : (
@@ -296,13 +326,15 @@ export function AdminTemplatesPage() {
                   {canWrite && !tpl.active ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        void activateMutation.mutateAsync(tpl.templateId)
-                      }
+                      onClick={() => {
+                        setSelectedTemplate(tpl)
+                        setLayoutDraft(tpl.layout)
+                        setActivateTarget(tpl)
+                      }}
                       className="mt-2 inline-flex items-center gap-1 rounded-lg bg-pine px-2.5 py-1 text-xs font-semibold text-cream"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Activate
+                      Preview & Activate
                     </button>
                   ) : null}
                 </li>
@@ -418,6 +450,53 @@ export function AdminTemplatesPage() {
                           </select>
                         </label>
                         <label>
+                          Font Family
+                          <select
+                            value={field.fontFamily}
+                            onChange={(e) =>
+                              updateField(index, { fontFamily: e.target.value })
+                            }
+                            className="mt-0.5 w-full rounded-lg border border-line bg-paper px-2 py-1"
+                          >
+                            <option value="Outfit, sans-serif">Outfit</option>
+                            <option value="Fraunces, serif">Fraunces</option>
+                            <option value="Georgia, serif">Georgia</option>
+                            <option value="Arial, sans-serif">Arial</option>
+                          </select>
+                        </label>
+                        <label>
+                          Weight
+                          <select
+                            value={field.fontWeight}
+                            onChange={(e) =>
+                              updateField(index, {
+                                fontWeight: e.target.value as '400' | '600' | '700',
+                              })
+                            }
+                            className="mt-0.5 w-full rounded-lg border border-line bg-paper px-2 py-1"
+                          >
+                            <option value="400">Regular (400)</option>
+                            <option value="600">Semibold (600)</option>
+                            <option value="700">Bold (700)</option>
+                          </select>
+                        </label>
+                        <label>
+                          Line Height
+                          <input
+                            type="number"
+                            step="0.05"
+                            min="0.8"
+                            max="3"
+                            value={field.lineHeight}
+                            onChange={(e) =>
+                              updateField(index, {
+                                lineHeight: Number(e.target.value),
+                              })
+                            }
+                            className="mt-0.5 w-full rounded-lg border border-line bg-paper px-2 py-1"
+                          />
+                        </label>
+                        <label>
                           Color
                           <input
                             type="color"
@@ -454,6 +533,41 @@ export function AdminTemplatesPage() {
           ) : null}
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(activateTarget)}
+        title="Activate Result Template"
+        description={
+          activateTarget
+            ? `Activate "${activateTarget.name}" as the public result poster template? This replaces the currently active template.`
+            : ''
+        }
+        confirmLabel="Confirm & Activate"
+        variant="primary"
+        isPending={activateMutation.isPending}
+        onConfirm={() => {
+          if (!activateTarget) return
+          void activateMutation
+            .mutateAsync(activateTarget.templateId)
+            .then(() => {
+              setActivateTarget(null)
+              setFeedback({
+                type: 'success',
+                message: 'Result template activated.',
+              })
+            })
+            .catch((err) => {
+              setActivateTarget(null)
+              setFeedback({
+                type: 'error',
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : 'Unable to activate template.',
+              })
+            })
+        }}
+        onCancel={() => setActivateTarget(null)}
+      />
     </div>
   )
 }

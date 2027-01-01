@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import {
   Building2,
+  Calendar,
   CalendarDays,
   CheckCircle2,
   Clock,
-  FileJson,
+  Medal,
+  Megaphone,
   Plus,
   Users,
 } from 'lucide-react'
@@ -33,39 +35,42 @@ export function AdminDashboardPage() {
 
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-3">
-        {hasPermission('students:write') ? (
-          <Link
-            to="/admin/students/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Student
-          </Link>
-        ) : null}
         {hasPermission('events:write') ? (
           <Link
-            to="/admin/events/new"
+            to="/admin/programs/new"
             className="inline-flex items-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Create Onstage Event
+            Create Program
           </Link>
         ) : null}
-        {hasPermission('imports:write') ? (
+        {hasPermission('results:write') || hasPermission('events:read') ? (
           <Link
-            to="/admin/imports"
+            to="/admin/results"
             className="inline-flex items-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream"
           >
-            <FileJson className="h-4 w-4" aria-hidden="true" />
-            JSON Import
+            <Medal className="h-4 w-4 text-coral" aria-hidden="true" />
+            Manage Results
           </Link>
         ) : null}
-        <span
-          title="Result entry, announcements, and schedule management are scheduled for Version 3"
-          className="inline-flex items-center gap-2 rounded-xl border border-dashed border-line bg-cream px-3.5 py-2.5 text-xs font-medium text-ink-soft"
-        >
-          Results / Announcements / Schedule (Version 3)
-        </span>
+        {hasPermission('announcements:write') || hasPermission('events:write') ? (
+          <Link
+            to="/admin/announcements"
+            className="inline-flex items-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream"
+          >
+            <Megaphone className="h-4 w-4 text-violet" aria-hidden="true" />
+            Add Announcement
+          </Link>
+        ) : null}
+        {hasPermission('schedule:write') || hasPermission('events:write') ? (
+          <Link
+            to="/admin/schedule"
+            className="inline-flex items-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream"
+          >
+            <Calendar className="h-4 w-4 text-mask" aria-hidden="true" />
+            Update Schedule
+          </Link>
+        ) : null}
       </div>
 
       {summaryQuery.isLoading ? (

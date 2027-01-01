@@ -4,13 +4,14 @@ import { useFestivalMeta } from '../../features/public/home/hooks'
 import { Container } from './Container'
 import { Footer } from './Footer'
 import { Header } from './Header'
+import { MobileBottomNav } from './MobileBottomNav'
 
 export function PublicLayout() {
   const metaQuery = useFestivalMeta()
   const meta = metaQuery.data
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream text-ink">
+    <div className="flex min-h-screen flex-col bg-cream pb-16 text-ink md:pb-0">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -41,6 +42,8 @@ export function PublicLayout() {
         editionYear={meta?.editionYear}
         institutionName={meta?.institutionName}
       />
+
+      <MobileBottomNav />
     </div>
   )
 }

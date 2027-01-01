@@ -3,8 +3,10 @@ import { leaderboardKeys } from '../../public/leaderboards/api'
 import { resultsKeys } from '../../public/results/api'
 import {
   adminResultKeys,
+  bulkPublishResultRevisions,
   createCorrectionRevision,
   createResultDraft,
+  fetchAllAdminRevisions,
   fetchEventResultRevisions,
   fetchResultHistory,
   fetchResultRevision,
@@ -14,8 +16,46 @@ import {
   restoreRecalledWinner,
   saveResultDraft,
   validateResultRevision,
+  withdrawResultFromPublic,
 } from './api'
 import type { RecallResultPayload, SaveResultDraftPayload } from './types'
+
+export function useAllAdminRevisions() {
+  return useQuery({
+    queryKey: adminResultKeys.all,
+    queryFn: fetchAllAdminRevisions,
+  })
+}
+
+export function useBulkPublishResultRevisions() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (revisionIds: string[]) =>
+      bulkPublishResultRevisions(revisionIds),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminResultKeys.all })
+      void queryClient.invalidateQueries({ queryKey: resultsKeys.all })
+      void queryClient.invalidateQueries({ queryKey: leaderboardKeys.departments })
+      void queryClient.invalidateQueries({ queryKey: ['individualLeaderboard'] })
+    },
+  })
+}
+
+export function useWithdrawResultFromPublic(revisionId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => withdrawResultFromPublic(revisionId),
+    onSuccess: (rev) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminResultKeys.revision(revisionId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: adminResultKeys.byEvent(rev.eventId),
+      })
+      invalidatePublicResultImpact(queryClient, rev.eventId)
+    },
+  })
+}
 
 export function useEventResultRevisions(eventId: string) {
   return useQuery({

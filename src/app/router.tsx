@@ -3,27 +3,25 @@ import { ProtectedRoute } from '../components/auth/ProtectedRoute'
 import { AdminLayout } from '../components/layout/AdminLayout'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { AdminAnnouncementsPage } from '../pages/admin/AdminAnnouncementsPage'
-import { AdminAuditLogsPage } from '../pages/admin/AdminAuditLogsPage'
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage'
 import { AdminDepartmentsPage } from '../pages/admin/AdminDepartmentsPage'
 import { AdminEventDetailPage } from '../pages/admin/AdminEventDetailPage'
-import { AdminEventEntriesPage } from '../pages/admin/AdminEventEntriesPage'
 import { AdminEventNewPage } from '../pages/admin/AdminEventNewPage'
 import { AdminEventResultsPage } from '../pages/admin/AdminEventResultsPage'
 import { AdminEventsPage } from '../pages/admin/AdminEventsPage'
-import { AdminImportsPage } from '../pages/admin/AdminImportsPage'
 import { AdminLoginPage } from '../pages/admin/AdminLoginPage'
 import { AdminPenaltiesPage } from '../pages/admin/AdminPenaltiesPage'
 import { AdminResultEditorPage } from '../pages/admin/AdminResultEditorPage'
 import { AdminResultHistoryPage } from '../pages/admin/AdminResultHistoryPage'
+import { AdminResultsPage } from '../pages/admin/AdminResultsPage'
 import { AdminSchedulePage } from '../pages/admin/AdminSchedulePage'
 import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage'
-import { AdminStudentDetailPage } from '../pages/admin/AdminStudentDetailPage'
-import { AdminStudentNewPage } from '../pages/admin/AdminStudentNewPage'
-import { AdminStudentsPage } from '../pages/admin/AdminStudentsPage'
+import { AdminSubAdminsPage } from '../pages/admin/AdminSubAdminsPage'
 import { AdminTemplatesPage } from '../pages/admin/AdminTemplatesPage'
 import { AnnouncementDetailPage } from '../pages/public/AnnouncementDetailPage'
 import { AnnouncementsPage } from '../pages/public/AnnouncementsPage'
+import { DepartmentProfilePage } from '../pages/public/DepartmentProfilePage'
+import { DownloadsPage } from '../pages/public/DownloadsPage'
 import { HomePage } from '../pages/public/HomePage'
 import { LeaderboardPage } from '../pages/public/LeaderboardPage'
 import { NotFoundPage } from '../pages/public/NotFoundPage'
@@ -37,6 +35,8 @@ export const router = createBrowserRouter([
     element: <PublicLayout />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/timetable', element: <SchedulePage /> },
+      { path: '/schedule', element: <SchedulePage /> },
       { path: '/results', element: <ResultsPage /> },
       { path: '/results/:eventId', element: <ResultDetailPage /> },
       { path: '/leaderboard', element: <LeaderboardPage defaultTab="departments" /> },
@@ -49,12 +49,13 @@ export const router = createBrowserRouter([
         element: <LeaderboardPage defaultTab="students" />,
       },
       { path: '/students/:studentId', element: <StudentProfilePage /> },
-      { path: '/schedule', element: <SchedulePage /> },
+      { path: '/departments/:departmentId', element: <DepartmentProfilePage /> },
       { path: '/announcements', element: <AnnouncementsPage /> },
       {
         path: '/announcements/:announcementId',
         element: <AnnouncementDetailPage />,
       },
+      { path: '/downloads', element: <DownloadsPage /> },
     ],
   },
   {
@@ -71,34 +72,58 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <AdminDashboardPage /> },
       {
-        path: 'students',
+        path: 'edition',
         element: (
-          <ProtectedRoute requiredPermission="students:read">
-            <AdminStudentsPage />
+          <ProtectedRoute mainAdminOnly>
+            <AdminSettingsPage />
           </ProtectedRoute>
         ),
       },
       {
-        path: 'students/new',
+        path: 'settings',
         element: (
-          <ProtectedRoute requiredPermission="students:write">
-            <AdminStudentNewPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'students/:studentId',
-        element: (
-          <ProtectedRoute requiredPermission="students:read">
-            <AdminStudentDetailPage />
+          <ProtectedRoute mainAdminOnly>
+            <AdminSettingsPage />
           </ProtectedRoute>
         ),
       },
       {
         path: 'departments',
         element: (
-          <ProtectedRoute requiredPermission="departments:read">
+          <ProtectedRoute requiredPermission="departments:read" mainAdminOnly>
             <AdminDepartmentsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'programs',
+        element: (
+          <ProtectedRoute requiredPermission="events:read">
+            <AdminEventsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'programs/new',
+        element: (
+          <ProtectedRoute requiredPermission="events:write">
+            <AdminEventNewPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'programs/:eventId',
+        element: (
+          <ProtectedRoute requiredPermission="events:read">
+            <AdminEventDetailPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'programs/:eventId/results',
+        element: (
+          <ProtectedRoute requiredPermission="results:read">
+            <AdminEventResultsPage />
           </ProtectedRoute>
         ),
       },
@@ -127,26 +152,18 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: 'events/:eventId/entries',
-        element: (
-          <ProtectedRoute requiredPermission="entries:read">
-            <AdminEventEntriesPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'imports',
-        element: (
-          <ProtectedRoute requiredPermission="imports:read">
-            <AdminImportsPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
         path: 'events/:eventId/results',
         element: (
           <ProtectedRoute requiredPermission="results:read">
             <AdminEventResultsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'results',
+        element: (
+          <ProtectedRoute requiredPermission="results:read">
+            <AdminResultsPage />
           </ProtectedRoute>
         ),
       },
@@ -169,8 +186,24 @@ export const router = createBrowserRouter([
       {
         path: 'penalties',
         element: (
-          <ProtectedRoute requiredPermission="penalties:read">
+          <ProtectedRoute requiredPermission="penalties:read" mainAdminOnly>
             <AdminPenaltiesPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'sub-admins',
+        element: (
+          <ProtectedRoute mainAdminOnly>
+            <AdminSubAdminsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'timetable',
+        element: (
+          <ProtectedRoute requiredPermission="schedule:read">
+            <AdminSchedulePage />
           </ProtectedRoute>
         ),
       },
@@ -197,18 +230,6 @@ export const router = createBrowserRouter([
             <AdminTemplatesPage />
           </ProtectedRoute>
         ),
-      },
-      {
-        path: 'audit-logs',
-        element: (
-          <ProtectedRoute requiredPermission="audit:read">
-            <AdminAuditLogsPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'settings',
-        element: <AdminSettingsPage />,
       },
     ],
   },

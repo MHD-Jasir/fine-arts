@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Plus, Users } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { DataTable } from '../../components/data-display/DataTable'
@@ -130,13 +130,6 @@ export function AdminEventsPage() {
               Details
             </Link>
             <Link
-              to={`/admin/events/${encodeURIComponent(row.original.eventId)}/entries`}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-coral hover:bg-cream"
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              Entries
-            </Link>
-            <Link
               to={`/admin/events/${encodeURIComponent(row.original.eventId)}/results`}
               className="rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink hover:bg-cream"
             >
@@ -154,25 +147,17 @@ export function AdminEventsPage() {
       <SectionHeading
         as="h1"
         eyebrow="Programs"
-        title="Event Management"
-        subtitle="Manage onstage events, view JSON-imported offstage items, and open participant entries."
+        title="Program Management"
+        subtitle="Create and manage On-Stage and Off-Stage programs, schedules, and participant entries."
         action={
           canWrite ? (
-            <div className="flex flex-wrap gap-2">
-              <Link
-                to="/admin/imports"
-                className="rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream"
-              >
-                Import Offstage JSON
-              </Link>
-              <Link
-                to="/admin/events/new"
-                className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Create Onstage Event
-              </Link>
-            </div>
+            <Link
+              to="/admin/programs/new"
+              className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create Program
+            </Link>
           ) : undefined
         }
       />
@@ -219,8 +204,8 @@ export function AdminEventsPage() {
         />
       ) : !eventsQuery.data || eventsQuery.data.length === 0 ? (
         <EmptyState
-          title="No events found"
-          description="Create an onstage event or import offstage events via JSON Import."
+          title="No programs found"
+          description="Create an On-Stage or Off-Stage program to get started."
         />
       ) : (
         <DataTable

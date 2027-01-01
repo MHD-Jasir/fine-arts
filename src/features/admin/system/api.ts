@@ -1,13 +1,14 @@
 import { isApiConfigured } from '../../../config/env'
 import { apiRequest } from '../../../lib/api-client'
 import { isDevPreviewSessionActive } from '../auth/dev-preview'
-import { devAdminAuditLogs, devAdminSettings } from '../dev-fixtures-v3'
+import { devAdminAuditLogs } from '../dev-fixtures-v3'
+import {
+  loadDevStore,
+  updateDevStore,
+  type EditionSettingsState,
+} from '../dev-store'
 import type { PaginatedResponse } from '../students/types'
-import type {
-  AdminSystemSettings,
-  AuditLogItem,
-  AuditLogParams,
-} from './types'
+import type { AuditLogItem, AuditLogParams } from './types'
 
 export const adminSystemKeys = {
   auditLogs: (params: AuditLogParams) =>
@@ -31,9 +32,31 @@ export async function fetchAdminAuditLogs(
   })
 }
 
-export async function fetchAdminSystemSettings(): Promise<AdminSystemSettings> {
+export async function fetchAdminSystemSettings(): Promise<EditionSettingsState> {
   if (!isApiConfigured && isDevPreviewSessionActive()) {
-    return devAdminSettings
+    return loadDevStore().edition
   }
-  return apiRequest<AdminSystemSettings>('/admin/settings')
+  return apiRequest<EditionSettingsState>('/admin/settings')
+}
+
+export async function updateAdminEditionSettings(
+  payload: Partial<EditionSettingsState>,
+): Promise<EditionSettingsState> {
+  if (!isApiConfigured && isDevPreviewSessionActive()) {
+    const next = updateDevStore((prev) => ({
+      ...prev,
+      edition: {
+        ...prev.edition,
+        ...payload,
+        scoringRules: payload.scoringRules
+          ? { ...prev.edition.scoringRules, ...payload.scoringRules }
+          : prev.edition.scoringRules,
+      },
+    }))
+    return next.edition
+  }
+  return apiRequest<EditionSettingsState>('/admin/settings', {
+    method: 'PATCH',
+    body: payload,
+  })
 }

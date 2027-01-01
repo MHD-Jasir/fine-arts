@@ -5,6 +5,7 @@ import { Archive, Eye, Megaphone, Send } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { SectionHeading } from '../../components/data-display/SectionHeading'
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
@@ -36,6 +37,9 @@ export function AdminAnnouncementsPage() {
   const archiveMutation = useArchiveAnnouncement()
 
   const [editing, setEditing] = useState<AdminAnnouncement | null>(null)
+  const [archiveTarget, setArchiveTarget] = useState<AdminAnnouncement | null>(
+    null,
+  )
   const [showPreview, setShowPreview] = useState(false)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
@@ -370,9 +374,7 @@ export function AdminAnnouncementsPage() {
                   {item.status !== 'Archived' ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        void archiveMutation.mutateAsync(item.announcementId)
-                      }
+                      onClick={() => setArchiveTarget(item)}
                       className="inline-flex items-center gap-1 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink"
                     >
                       <Archive className="h-3.5 w-3.5" aria-hidden="true" />
@@ -385,6 +387,37 @@ export function AdminAnnouncementsPage() {
           ))}
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(archiveTarget)}
+        title="Archive Announcement"
+        description={
+          archiveTarget
+            ? `Archive "${archiveTarget.title}"? Archived announcements are hidden from the public notice board.`
+            : ''
+        }
+        confirmLabel="Archive"
+        isPending={archiveMutation.isPending}
+        onConfirm={() => {
+          if (!archiveTarget) return
+          void archiveMutation
+            .mutateAsync(archiveTarget.announcementId)
+            .then(() => {
+              setArchiveTarget(null)
+              setFeedback({ type: 'success', message: 'Announcement archived.' })
+            })
+            .catch((err) => {
+              setArchiveTarget(null)
+              setFeedback({
+                type: 'error',
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : 'Unable to archive announcement.',
+              })
+            })
+        }}
+        onCancel={() => setArchiveTarget(null)}
+      />
     </div>
   )
 }

@@ -1,11 +1,10 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Calendar, CheckCircle2, Pencil, Plus, Upload } from 'lucide-react'
+import { Calendar, Pencil, Plus } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { SectionHeading } from '../../components/data-display/SectionHeading'
-import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { EmptyState } from '../../components/feedback/EmptyState'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
@@ -13,14 +12,10 @@ import { FilterSelect } from '../../components/navigation/FilterBar'
 import { useAdminAuth } from '../../features/admin/auth/useAdminAuth'
 import { useAdminEvents } from '../../features/admin/events/queries'
 import {
-  useConfirmJsonImport,
-  useValidateJsonImport,
-} from '../../features/admin/imports/queries'
-import type { ImportValidationReport } from '../../features/admin/imports/types'
-import {
   useAdminSchedule,
   useCreateScheduleItem,
   useUpdateScheduleItem,
+  useUpdateScheduleStatus,
 } from '../../features/admin/schedule/queries'
 import {
   scheduleFormSchema,
@@ -28,6 +23,7 @@ import {
   type ScheduleFormValues,
 } from '../../features/admin/schedule/schemas'
 import type { AdminScheduleItem } from '../../features/admin/schedule/types'
+import type { ScheduleItemStatus } from '../../features/public/schedule/types'
 import { formatDateTime } from '../../lib/utils'
 
 export function AdminSchedulePage() {
@@ -38,16 +34,12 @@ export function AdminSchedulePage() {
   const eventsQuery = useAdminEvents()
   const createMutation = useCreateScheduleItem()
   const updateMutation = useUpdateScheduleItem()
-  const validateImport = useValidateJsonImport()
-  const confirmImport = useConfirmJsonImport()
+  const updateStatusMutation = useUpdateScheduleStatus()
 
   const [editingItem, setEditingItem] = useState<AdminScheduleItem | null>(null)
   const [dateFilter, setDateFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [importFile, setImportFile] = useState<File | null>(null)
-  const [importReport, setImportReport] =
-    useState<ImportValidationReport | null>(null)
-  const [confirmImportOpen, setConfirmImportOpen] = useState(false)
+  const [eventFilter, setEventFilter] = useState('')
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     message: string
@@ -67,7 +59,7 @@ export function AdminSchedulePage() {
       startTime: '',
       endTime: '',
       venue: '',
-      status: 'Scheduled',
+      status: 'Upcoming',
       adminNote: '',
     },
   })
@@ -76,9 +68,10 @@ export function AdminSchedulePage() {
     return (scheduleQuery.data ?? []).filter((item) => {
       if (dateFilter && item.date !== dateFilter) return false
       if (statusFilter && item.status !== statusFilter) return false
+      if (eventFilter && item.eventId !== eventFilter) return false
       return true
     })
-  }, [scheduleQuery.data, dateFilter, statusFilter])
+  }, [scheduleQuery.data, dateFilter, statusFilter, eventFilter])
 
   const dateOptions = useMemo(() => {
     const dates = Array.from(
@@ -132,7 +125,7 @@ export function AdminSchedulePage() {
         startTime: '',
         endTime: '',
         venue: '',
-        status: 'Scheduled',
+        status: 'Upcoming',
         adminNote: '',
       })
     } catch (err) {
@@ -144,49 +137,13 @@ export function AdminSchedulePage() {
     }
   }
 
-  const handleValidateImport = async () => {
-    if (!importFile) return
-    setFeedback(null)
-    try {
-      const report = await validateImport.mutateAsync({
-        file: importFile,
-        kind: 'schedule',
-      })
-      setImportReport(report)
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        message:
-          err instanceof Error ? err.message : 'Unable to validate schedule JSON.',
-      })
-    }
-  }
-
-  const handleConfirmImport = async () => {
-    if (!importReport) return
-    try {
-      await confirmImport.mutateAsync(importReport.validationId)
-      setConfirmImportOpen(false)
-      setImportReport(null)
-      setImportFile(null)
-      setFeedback({ type: 'success', message: 'Schedule JSON imported.' })
-    } catch (err) {
-      setConfirmImportOpen(false)
-      setFeedback({
-        type: 'error',
-        message:
-          err instanceof Error ? err.message : 'Unable to apply schedule import.',
-      })
-    }
-  }
-
   return (
     <div className="space-y-6">
       <SectionHeading
         as="h1"
         eyebrow="Operations"
         title="Schedule Management"
-        subtitle="Create, edit, and import authoritative stage timings and statuses."
+        subtitle="Review and edit program scheduling information, venues, and operational statuses."
       />
 
       {feedback ? (
@@ -203,11 +160,10 @@ export function AdminSchedulePage() {
       ) : null}
 
       {canWrite ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card className="space-y-4">
-            <h2 className="font-display text-lg font-bold text-ink">
-              {editingItem ? `Edit: ${editingItem.title}` : 'Create Schedule Item'}
-            </h2>
+        <Card className="space-y-4">
+          <h2 className="font-display text-lg font-bold text-ink">
+            {editingItem ? `Edit: ${editingItem.title}` : 'Create Schedule Item'}
+          </h2>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
@@ -370,58 +326,7 @@ export function AdminSchedulePage() {
                 </button>
               </div>
             </form>
-          </Card>
-
-          <Card className="space-y-4">
-            <h2 className="font-display text-lg font-bold text-ink">
-              Schedule JSON Import
-            </h2>
-            <p className="text-xs text-ink-soft">
-              Validate-preview-confirm workflow for importing schedule items.
-              Manually edited records are not silently overwritten.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <input
-                type="file"
-                accept=".json,application/json"
-                aria-label="Select schedule JSON file"
-                onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  setImportFile(e.target.files?.[0] ?? null)
-                  setImportReport(null)
-                }}
-                className="block w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink"
-              />
-              <button
-                type="button"
-                disabled={!importFile || validateImport.isPending}
-                onClick={() => void handleValidateImport()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-cream disabled:opacity-50"
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Validate
-              </button>
-            </div>
-
-            {importReport ? (
-              <div className="space-y-3 rounded-xl border border-line bg-cream/60 p-3 text-xs">
-                <p className="font-semibold text-ink">
-                  New: {importReport.summary.newCount} · Updated:{' '}
-                  {importReport.summary.updatedCount} · Skipped:{' '}
-                  {importReport.summary.skippedCount} · Invalid:{' '}
-                  {importReport.summary.invalidCount}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setConfirmImportOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-pine px-3 py-1.5 font-semibold text-cream"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Confirm Schedule Import
-                </button>
-              </div>
-            ) : null}
-          </Card>
-        </div>
+        </Card>
       ) : null}
 
       <Card className="flex flex-wrap gap-4">
@@ -440,6 +345,19 @@ export function AdminSchedulePage() {
           options={[
             { value: '', label: 'All statuses' },
             ...scheduleStatusValues.map((s) => ({ value: s, label: s })),
+          ]}
+        />
+        <FilterSelect
+          id="admin-sch-event"
+          label="Event"
+          value={eventFilter}
+          onChange={setEventFilter}
+          options={[
+            { value: '', label: 'All events' },
+            ...(eventsQuery.data ?? []).map((ev) => ({
+              value: ev.eventId,
+              label: ev.name,
+            })),
           ]}
         />
       </Card>
@@ -481,30 +399,61 @@ export function AdminSchedulePage() {
                 </p>
               </div>
               {canWrite ? (
-                <button
-                  type="button"
-                  onClick={() => startEdit(item)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:bg-line/50"
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  Edit
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+                    <span className="sr-only">Update status for {item.title}</span>
+                    <select
+                      aria-label={`Update status for ${item.title}`}
+                      value={item.status}
+                      disabled={updateStatusMutation.isPending}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value as ScheduleItemStatus
+                        setFeedback(null)
+                        void updateStatusMutation
+                          .mutateAsync({
+                            scheduleId: item.scheduleId,
+                            status: nextStatus,
+                          })
+                          .then(() => {
+                            setFeedback({
+                              type: 'success',
+                              message: `Updated status for "${item.title}" to ${nextStatus}.`,
+                            })
+                          })
+                          .catch((err) => {
+                            setFeedback({
+                              type: 'error',
+                              message:
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Unable to update status.',
+                            })
+                          })
+                      }}
+                      className="rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink"
+                    >
+                      {scheduleStatusValues.map((statusVal) => (
+                        <option key={statusVal} value={statusVal}>
+                          {statusVal}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:bg-line/50"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit Schedule
+                  </button>
+                </div>
               ) : null}
             </Card>
           ))}
         </div>
       )}
 
-      <ConfirmDialog
-        open={confirmImportOpen}
-        title="Confirm Schedule Import"
-        description="Apply the validated schedule JSON updates?"
-        confirmLabel="Apply Import"
-        variant="primary"
-        isPending={confirmImport.isPending}
-        onConfirm={() => void handleConfirmImport()}
-        onCancel={() => setConfirmImportOpen(false)}
-      />
     </div>
   )
 }

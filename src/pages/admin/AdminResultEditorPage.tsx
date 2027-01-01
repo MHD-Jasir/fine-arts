@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   History,
   Medal,
-  Plus,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -18,6 +17,7 @@ import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
 import { RecallDialog } from '../../components/feedback/RecallDialog'
+import { PositionStudentPicker } from '../../components/results/PositionStudentPicker'
 import { useEventEntries } from '../../features/admin/events/queries'
 import {
   useCreateCorrectionRevision,
@@ -28,6 +28,7 @@ import {
   useResultRevision,
   useSaveResultDraft,
   useValidateResultRevision,
+  useWithdrawResultFromPublic,
 } from '../../features/admin/results/queries'
 import type {
   RecallReason,
@@ -40,21 +41,18 @@ interface DraftWinnerSlot {
   position: 1 | 2 | 3
 }
 
-const POSITIONS: { position: 1 | 2 | 3; heading: string; addLabel: string }[] = [
+const POSITIONS: { position: 1 | 2 | 3; heading: string }[] = [
   {
     position: 1,
     heading: 'FIRST PLACE',
-    addLabel: '+ Add another first-place winner',
   },
   {
     position: 2,
     heading: 'SECOND PLACE',
-    addLabel: '+ Add another second-place winner',
   },
   {
     position: 3,
     heading: 'THIRD PLACE',
-    addLabel: '+ Add third-place winner',
   },
 ]
 
@@ -72,17 +70,19 @@ export function AdminResultEditorPage() {
   const recallWholeMutation = useRecallWholeResult(revisionId)
   const recallWinnerMutation = useRecallSingleWinner(revisionId)
   const restoreWinnerMutation = useRestoreRecalledWinner(revisionId)
+  const withdrawMutation = useWithdrawResultFromPublic(revisionId)
   const correctionMutation = useCreateCorrectionRevision()
 
   const [draftWinners, setDraftWinners] = useState<DraftWinnerSlot[]>([])
-  const [selectedEntryByPos, setSelectedEntryByPos] = useState<
-    Record<1 | 2 | 3, string>
-  >({ 1: '', 2: '', 3: '' })
+  const [notAwardedPositions, setNotAwardedPositions] = useState<(1 | 2 | 3)[]>([])
   const [validationPreview, setValidationPreview] =
     useState<ResultValidationPreview | null>(null)
   const [confirmPublishOpen, setConfirmPublishOpen] = useState(false)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
   const [recallWholeOpen, setRecallWholeOpen] = useState(false)
   const [recallWinnerTarget, setRecallWinnerTarget] =
+    useState<ResultWinnerItem | null>(null)
+  const [restoreWinnerTarget, setRestoreWinnerTarget] =
     useState<ResultWinnerItem | null>(null)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
@@ -97,6 +97,7 @@ export function AdminResultEditorPage() {
           position: w.position,
         })),
       )
+      setNotAwardedPositions(revision.notAwardedPositions ?? [])
     }
   }, [revision])
 
@@ -114,12 +115,23 @@ export function AdminResultEditorPage() {
   const isDraft = revision?.status === 'Draft'
   const isPublished = revision?.status === 'Published'
 
-  const addWinnerToPosition = (position: 1 | 2 | 3) => {
-    const entryId = selectedEntryByPos[position]
-    if (!entryId) return
-    setDraftWinners((prev) => [...prev, { entryId, position }])
-    setSelectedEntryByPos((prev) => ({ ...prev, [position]: '' }))
+  const assignEntryToPosition = (entryId: string, position: 1 | 2 | 3) => {
+    setDraftWinners((prev) => {
+      if (
+        prev.some(
+          (slot) => slot.entryId === entryId && slot.position === position,
+        )
+      ) {
+        return prev
+      }
+      return [...prev, { entryId, position }]
+    })
+    setNotAwardedPositions((prev) => prev.filter((p) => p !== position))
     setValidationPreview(null)
+    setFeedback({
+      type: 'success',
+      message: `Added winner to ${position === 1 ? '1st' : position === 2 ? '2nd' : '3rd'} place. Remember to save draft when done.`,
+    })
   }
 
   const removeDraftWinner = (index: number) => {
@@ -127,10 +139,25 @@ export function AdminResultEditorPage() {
     setValidationPreview(null)
   }
 
+  const toggleNotAwarded = (position: 1 | 2 | 3) => {
+    setNotAwardedPositions((prev) => {
+      const exists = prev.includes(position)
+      if (!exists) {
+        setDraftWinners((w) => w.filter((slot) => slot.position !== position))
+        return [...prev, position]
+      }
+      return prev.filter((p) => p !== position)
+    })
+    setValidationPreview(null)
+  }
+
   const handleSaveDraft = async () => {
     setFeedback(null)
     try {
-      await saveMutation.mutateAsync({ winners: draftWinners })
+      await saveMutation.mutateAsync({
+        winners: draftWinners,
+        notAwardedPositions,
+      })
       setFeedback({ type: 'success', message: 'Draft revision saved.' })
     } catch (err) {
       setFeedback({
@@ -167,6 +194,11 @@ export function AdminResultEditorPage() {
       })
       navigate(
         `/admin/events/${encodeURIComponent(updated.eventId)}/results`,
+        {
+          state: {
+            publishedMessage: `Revision #${updated.revisionNumber} published to public results and leaderboards.`,
+          },
+        },
       )
     } catch (err) {
       setConfirmPublishOpen(false)
@@ -300,6 +332,17 @@ export function AdminResultEditorPage() {
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
                     Create Correction
                   </button>
+                  {!revision.withdrawnFromPublic ? (
+                    <button
+                      type="button"
+                      onClick={() => setWithdrawOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber/40 bg-amber/10 px-3.5 py-2 text-xs font-semibold text-ink hover:bg-amber/20"
+                    >
+                      Withdraw from Public View
+                    </button>
+                  ) : (
+                    <Badge variant="danger">Withdrawn from Public View</Badge>
+                  )}
                   <button
                     type="button"
                     onClick={() => setRecallWholeOpen(true)}
@@ -335,7 +378,7 @@ export function AdminResultEditorPage() {
 
           {/* Grouped Positions (1st, 2nd, 3rd) */}
           <div className="space-y-4">
-            {POSITIONS.map(({ position, heading, addLabel }) => {
+            {POSITIONS.map(({ position, heading }) => {
               const slotItems = draftWinners
                 .map((slot, index) => ({ slot, index }))
                 .filter(({ slot }) => slot.position === position)
@@ -346,11 +389,26 @@ export function AdminResultEditorPage() {
 
               return (
                 <Card key={position} className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-line pb-2.5">
-                    <Medal className="h-5 w-5 text-gold" aria-hidden="true" />
-                    <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                      {heading}
-                    </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <Medal className="h-5 w-5 text-gold" aria-hidden="true" />
+                      <h2 className="font-display text-lg font-bold tracking-wide text-ink">
+                        {heading}
+                      </h2>
+                    </div>
+                    {isDraft ? (
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-soft">
+                        <input
+                          type="checkbox"
+                          checked={notAwardedPositions.includes(position)}
+                          onChange={() => toggleNotAwarded(position)}
+                          className="h-4 w-4 rounded border-line"
+                        />
+                        Mark Not Awarded
+                      </label>
+                    ) : notAwardedPositions.includes(position) ? (
+                      <Badge variant="neutral">Not Awarded</Badge>
+                    ) : null}
                   </div>
 
                   {isDraft ? (
@@ -398,37 +456,22 @@ export function AdminResultEditorPage() {
                         </ul>
                       )}
 
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <select
-                          aria-label={`Select entry for ${heading}`}
-                          value={selectedEntryByPos[position]}
-                          onChange={(e) =>
-                            setSelectedEntryByPos((prev) => ({
-                              ...prev,
-                              [position]: e.target.value,
-                            }))
+                      {!notAwardedPositions.includes(position) ? (
+                        <PositionStudentPicker
+                          eventId={revision.eventId}
+                          position={position}
+                          participationType={revision.participationType}
+                          existingEntries={entriesQuery.data ?? []}
+                          onEntryAssigned={assignEntryToPosition}
+                          onError={(msg) =>
+                            setFeedback({ type: 'error', message: msg })
                           }
-                          className="flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-coral focus:outline-none"
-                        >
-                          <option value="">Select existing event entry...</option>
-                          {(entriesQuery.data ?? []).map((entry) => (
-                            <option key={entry.entryId} value={entry.entryId}>
-                              {entry.participationType === 'group'
-                                ? `${entry.departmentName} (${entry.members.map((m) => m.fullName).join(', ')})`
-                                : `${entry.members[0]?.fullName ?? 'Participant'} — ${entry.departmentName}`}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          disabled={!selectedEntryByPos[position]}
-                          onClick={() => addWinnerToPosition(position)}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 py-2.5 text-xs font-semibold text-ink hover:bg-line/50 disabled:opacity-50"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          {addLabel}
-                        </button>
-                      </div>
+                        />
+                      ) : (
+                        <p className="text-xs font-medium text-ink-soft">
+                          Position is marked Not Awarded. Uncheck &ldquo;Mark Not Awarded&rdquo; above to assign winners.
+                        </p>
+                      )}
                     </>
                   ) : publishedItems.length === 0 ? (
                     <p className="text-sm text-ink-soft">No winners listed.</p>
@@ -471,11 +514,7 @@ export function AdminResultEditorPage() {
                               <button
                                 type="button"
                                 disabled={restoreWinnerMutation.isPending}
-                                onClick={() =>
-                                  void restoreWinnerMutation.mutateAsync(
-                                    winner.winnerId,
-                                  )
-                                }
+                                onClick={() => setRestoreWinnerTarget(winner)}
                                 className="rounded-lg border border-pine/30 bg-pine/10 px-3 py-1.5 text-xs font-semibold text-pine"
                               >
                                 Restore Winner
@@ -646,6 +685,68 @@ export function AdminResultEditorPage() {
           onCancel={() => setRecallWinnerTarget(null)}
         />
       ) : null}
+      <ConfirmDialog
+        open={Boolean(restoreWinnerTarget)}
+        title="Restore Recalled Winner"
+        description="Restore this recalled winner entry to active published status?"
+        confirmLabel="Restore Winner"
+        variant="primary"
+        isPending={restoreWinnerMutation.isPending}
+        onConfirm={() => {
+          if (!restoreWinnerTarget) return
+          void restoreWinnerMutation
+            .mutateAsync(restoreWinnerTarget.winnerId)
+            .then(() => {
+              setRestoreWinnerTarget(null)
+              setFeedback({
+                type: 'success',
+                message: 'Winner entry restored.',
+              })
+            })
+            .catch((err) => {
+              setRestoreWinnerTarget(null)
+              setFeedback({
+                type: 'error',
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : 'Unable to restore winner.',
+              })
+            })
+        }}
+        onCancel={() => setRestoreWinnerTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={withdrawOpen}
+        title="Withdraw Result from Public View"
+        description="This result will no longer be visible on public pages. Withdrawal is not deletion — the revision and audit record remain preserved."
+        confirmLabel="Withdraw from Public View"
+        variant="danger"
+        isPending={withdrawMutation.isPending}
+        onConfirm={() => {
+          void withdrawMutation
+            .mutateAsync()
+            .then(() => {
+              setWithdrawOpen(false)
+              setFeedback({
+                type: 'success',
+                message: 'Result withdrawn from public view.',
+              })
+            })
+            .catch((err) => {
+              setWithdrawOpen(false)
+              setFeedback({
+                type: 'error',
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : 'Unable to withdraw result.',
+              })
+            })
+        }}
+        onCancel={() => setWithdrawOpen(false)}
+      />
     </div>
   )
 }

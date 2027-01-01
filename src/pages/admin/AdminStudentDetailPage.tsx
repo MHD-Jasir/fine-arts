@@ -2,17 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Save, UserX } from 'lucide-react'
+import { ArrowLeft, Save } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
-import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
 import { ErrorState } from '../../components/feedback/ErrorState'
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton'
 import { useAdminAuth } from '../../features/admin/auth/useAdminAuth'
 import { useAdminDepartments } from '../../features/admin/departments/queries'
 import {
   useAdminStudentDetail,
-  useDeactivateStudent,
   useUpdateStudent,
 } from '../../features/admin/students/queries'
 import {
@@ -31,9 +29,7 @@ export function AdminStudentDetailPage() {
   const studentQuery = useAdminStudentDetail(studentId)
   const departmentsQuery = useAdminDepartments()
   const updateMutation = useUpdateStudent(studentId)
-  const deactivateMutation = useDeactivateStudent()
 
-  const [confirmDeactivate, setConfirmDeactivate] = useState(false)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     message: string
@@ -82,22 +78,6 @@ export function AdminStudentDetailPage() {
     }
   }
 
-  const handleDeactivate = async () => {
-    setFeedback(null)
-    try {
-      await deactivateMutation.mutateAsync(studentId)
-      setConfirmDeactivate(false)
-      setFeedback({ type: 'success', message: 'Student profile deactivated.' })
-    } catch (err) {
-      setConfirmDeactivate(false)
-      setFeedback({
-        type: 'error',
-        message:
-          err instanceof Error ? err.message : 'Unable to deactivate student.',
-      })
-    }
-  }
-
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Link
@@ -120,11 +100,6 @@ export function AdminStudentDetailPage() {
           <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                {student.active ? (
-                  <Badge variant="pine">Active</Badge>
-                ) : (
-                  <Badge variant="neutral">Inactive</Badge>
-                )}
                 <Badge variant="mask">{student.departmentName}</Badge>
                 <Badge variant="neutral">Year {student.year}</Badge>
               </div>
@@ -136,17 +111,6 @@ export function AdminStudentDetailPage() {
                 {formatDateTime(student.updatedAt)}
               </p>
             </div>
-
-            {canWrite && student.active ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDeactivate(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-danger/25 px-3.5 py-2 text-sm font-semibold text-danger hover:bg-danger/10"
-              >
-                <UserX className="h-4 w-4" aria-hidden="true" />
-                Deactivate
-              </button>
-            ) : null}
           </Card>
 
           {feedback ? (
@@ -347,15 +311,6 @@ export function AdminStudentDetailPage() {
         </div>
       )}
 
-      <ConfirmDialog
-        open={confirmDeactivate}
-        title="Deactivate Student Profile"
-        description="Are you sure you want to deactivate this student? Historical achievements will remain intact."
-        confirmLabel="Deactivate"
-        isPending={deactivateMutation.isPending}
-        onConfirm={() => void handleDeactivate()}
-        onCancel={() => setConfirmDeactivate(false)}
-      />
     </div>
   )
 }

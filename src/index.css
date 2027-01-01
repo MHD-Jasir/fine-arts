@@ -14,6 +14,7 @@
   --color-violet: #6b2c8a;
   --color-mask: #2c5a9a;
   --color-pine: #1c7a4d;
+  --color-teal: #0d9488;
   --color-danger: #9f1d14;
 }
 
@@ -55,4 +56,37 @@ body {
 
 .skip-link:focus {
   top: 0.75rem;
+}
+
+@media print {
+  header,
+  footer,
+  nav,
+  aside,
+  .no-print,
+  button,
+  [role="tablist"],
+  .skip-link {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .festival-wash {
+    background: #ffffff !important;
+    border-color: #d4d4d4 !important;
+    box-shadow: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
 }

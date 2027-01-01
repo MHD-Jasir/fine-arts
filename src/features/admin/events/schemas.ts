@@ -1,12 +1,22 @@
 import { z } from 'zod'
 
-export const onstageEventSchema = z.object({
-  name: z.string().trim().min(2, 'Event name is required'),
+export const programSchema = z.object({
+  name: z.string().trim().min(2, 'Program name is required'),
   code: z.string().trim().optional(),
-  participationType: z.enum(['individual', 'group'], {
-    error: 'Select individual or group',
+  stageType: z.enum(['onstage', 'offstage'], {
+    error: 'Select On-Stage or Off-Stage',
   }),
+  participationType: z.enum(['individual', 'group'], {
+    error: 'Select Individual or Group',
+  }),
+  date: z.string().trim().optional(),
+  startTime: z.string().trim().optional(),
+  endTime: z.string().trim().optional(),
+  venue: z.string().trim().optional(),
   description: z.string().trim().optional(),
+  instructions: z.string().trim().optional(),
 })
 
-export type OnstageEventFormValues = z.infer<typeof onstageEventSchema>
+export const onstageEventSchema = programSchema
+export type ProgramFormValues = z.infer<typeof programSchema>
+export type OnstageEventFormValues = ProgramFormValues

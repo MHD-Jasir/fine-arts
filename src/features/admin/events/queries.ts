@@ -3,19 +3,21 @@ import {
   adminEventKeys,
   createGroupEntry,
   createIndividualEntry,
-  createOnstageEvent,
+  createProgram,
   fetchAdminEventDetail,
   fetchAdminEvents,
   fetchEventEntries,
   removeEventEntry,
   removeGroupEntryMember,
   setAdminEventStatus,
+  updateAdminEvent,
 } from './api'
 import type {
   AdminEventListParams,
   CreateGroupEntryPayload,
   CreateIndividualEntryPayload,
-  CreateOnstageEventPayload,
+  CreateProgramPayload,
+  UpdateProgramPayload,
 } from './types'
 
 export function useAdminEvents(params: AdminEventListParams = {}) {
@@ -33,13 +35,28 @@ export function useAdminEventDetail(eventId: string) {
   })
 }
 
-export function useCreateOnstageEvent() {
+export function useCreateProgram() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: CreateOnstageEventPayload) =>
-      createOnstageEvent(payload),
+    mutationFn: (payload: CreateProgramPayload) => createProgram(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminEventKeys.all })
+    },
+  })
+}
+
+export const useCreateOnstageEvent = useCreateProgram
+
+export function useUpdateAdminEvent(eventId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UpdateProgramPayload) =>
+      updateAdminEvent(eventId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminEventKeys.all })
+      void queryClient.invalidateQueries({
+        queryKey: adminEventKeys.detail(eventId),
+      })
     },
   })
 }

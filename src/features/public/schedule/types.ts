@@ -1,9 +1,8 @@
 export type ScheduleItemStatus =
-  | 'Scheduled'
+  | 'Upcoming'
   | 'Ongoing'
   | 'Delayed'
   | 'Completed'
-  | 'Cancelled'
 
 export interface ScheduleItem {
   scheduleId: string

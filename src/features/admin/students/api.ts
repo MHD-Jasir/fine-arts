@@ -1,7 +1,7 @@
 import { isApiConfigured } from '../../../config/env'
 import { apiRequest } from '../../../lib/api-client'
 import { isDevPreviewSessionActive } from '../auth/dev-preview'
-import { devAdminStudentDetail, devAdminStudents } from '../dev-fixtures'
+import { loadDevStore, makeDevId, updateDevStore } from '../dev-store'
 import type {
   AdminStudent,
   AdminStudentDetail,
@@ -23,7 +23,34 @@ export async function fetchAdminStudents(
   params: AdminStudentListParams = {},
 ): Promise<PaginatedResponse<AdminStudent>> {
   if (!isApiConfigured && isDevPreviewSessionActive()) {
-    return devAdminStudents
+    const store = loadDevStore()
+    const filtered = store.students.filter((s) => {
+      if (params.search) {
+        const q = params.search.toLowerCase()
+        if (
+          !s.fullName.toLowerCase().includes(q) &&
+          !(s.studentCode ?? '').toLowerCase().includes(q)
+        ) {
+          return false
+        }
+      }
+      if (params.departmentId && s.departmentId !== params.departmentId) {
+        return false
+      }
+      if (params.year && s.year !== params.year) return false
+      if (params.gender && s.gender !== params.gender) return false
+      return true
+    })
+    const page = params.page ?? 1
+    const pageSize = params.pageSize ?? 20
+    const start = (page - 1) * pageSize
+    return {
+      items: filtered.slice(start, start + pageSize),
+      total: filtered.length,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(filtered.length / pageSize)),
+    }
   }
   return apiRequest<PaginatedResponse<AdminStudent>>('/admin/students', {
     params: {
@@ -60,7 +87,24 @@ export async function fetchAdminStudentDetail(
   studentId: string,
 ): Promise<AdminStudentDetail> {
   if (!isApiConfigured && isDevPreviewSessionActive()) {
-    return { ...devAdminStudentDetail, studentId }
+    const store = loadDevStore()
+    const student = store.students.find((s) => s.studentId === studentId)
+    if (!student) throw new Error('Student not found.')
+    const participations = store.entries
+      .filter((e) => e.members.some((m) => m.studentId === studentId))
+      .map((e) => {
+        const ev = store.events.find((evItem) => evItem.eventId === e.eventId)
+        return {
+          entryId: e.entryId,
+          eventId: e.eventId,
+          eventName: ev?.name ?? e.eventId,
+          participationType: e.participationType,
+        }
+      })
+    return {
+      ...student,
+      participations,
+    }
   }
   return apiRequest<AdminStudentDetail>(
     `/admin/students/${encodeURIComponent(studentId)}`,
@@ -70,6 +114,28 @@ export async function fetchAdminStudentDetail(
 export async function createAdminStudent(
   payload: CreateStudentPayload,
 ): Promise<AdminStudent> {
+  if (!isApiConfigured && isDevPreviewSessionActive()) {
+    const store = loadDevStore()
+    const dept = store.departments.find(
+      (d) => d.departmentId === payload.departmentId,
+    )
+    if (!dept) throw new Error('Selected department was not found.')
+    const created: AdminStudent = {
+      studentId: makeDevId('stu'),
+      fullName: payload.fullName,
+      studentCode: payload.studentCode,
+      departmentId: dept.departmentId,
+      departmentName: dept.name,
+      year: payload.year,
+      gender: payload.gender,
+      active: true,
+    }
+    updateDevStore((prev) => ({
+      ...prev,
+      students: [created, ...prev.students],
+    }))
+    return created
+  }
   return apiRequest<AdminStudent>('/admin/students', {
     method: 'POST',
     body: payload,
@@ -80,6 +146,27 @@ export async function updateAdminStudent(
   studentId: string,
   payload: UpdateStudentPayload,
 ): Promise<AdminStudent> {
+  if (!isApiConfigured && isDevPreviewSessionActive()) {
+    const store = loadDevStore()
+    const dept = payload.departmentId
+      ? store.departments.find((d) => d.departmentId === payload.departmentId)
+      : undefined
+    let updated: AdminStudent | undefined
+    updateDevStore((prev) => ({
+      ...prev,
+      students: prev.students.map((s) => {
+        if (s.studentId !== studentId) return s
+        updated = {
+          ...s,
+          ...payload,
+          departmentName: dept ? dept.name : s.departmentName,
+        }
+        return updated
+      }),
+    }))
+    if (!updated) throw new Error('Student not found.')
+    return updated
+  }
   return apiRequest<AdminStudent>(
     `/admin/students/${encodeURIComponent(studentId)}`,
     {

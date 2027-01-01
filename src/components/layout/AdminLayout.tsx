@@ -6,16 +6,15 @@ import {
   CalendarDays,
   ChevronRight,
   ExternalLink,
-  FileJson,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Medal,
   Megaphone,
   Menu,
   MinusCircle,
-  ScrollText,
   Settings,
-  Users,
+  ShieldCheck,
   X,
 } from 'lucide-react'
 import { brandingConfig } from '../../config/branding'
@@ -29,74 +28,75 @@ interface NavItem {
   label: string
   icon: typeof LayoutDashboard
   permission?: AdminPermission
+  mainAdminOnly?: boolean
   end?: boolean
 }
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   {
     to: '/admin',
-    label: 'Overview',
+    label: 'Dashboard',
     icon: LayoutDashboard,
     end: true,
   },
   {
-    to: '/admin/students',
-    label: 'Students',
-    icon: Users,
-    permission: 'students:read',
+    to: '/admin/edition',
+    label: 'Edition Settings',
+    icon: Settings,
+    mainAdminOnly: true,
   },
   {
     to: '/admin/departments',
     label: 'Departments',
     icon: Building2,
     permission: 'departments:read',
+    mainAdminOnly: true,
   },
   {
-    to: '/admin/events',
-    label: 'Events & Entries',
+    to: '/admin/programs',
+    label: 'Programs',
     icon: CalendarDays,
     permission: 'events:read',
   },
   {
-    to: '/admin/imports',
-    label: 'JSON Imports',
-    icon: FileJson,
-    permission: 'imports:read',
+    to: '/admin/results',
+    label: 'Results',
+    icon: Medal,
+    permission: 'results:read',
   },
   {
     to: '/admin/penalties',
-    label: 'Penalties',
+    label: 'Department Penalties',
     icon: MinusCircle,
     permission: 'penalties:read',
+    mainAdminOnly: true,
   },
   {
-    to: '/admin/schedule',
+    to: '/admin/timetable',
     label: 'Schedule',
     icon: Calendar,
     permission: 'schedule:read',
+    mainAdminOnly: true,
   },
   {
     to: '/admin/announcements',
     label: 'Announcements',
     icon: Megaphone,
     permission: 'announcements:read',
+    mainAdminOnly: true,
   },
   {
     to: '/admin/templates',
-    label: 'Poster Templates',
+    label: 'Result Templates',
     icon: ImageIcon,
     permission: 'templates:read',
+    mainAdminOnly: true,
   },
   {
-    to: '/admin/audit-logs',
-    label: 'Audit Logs',
-    icon: ScrollText,
-    permission: 'audit:read',
-  },
-  {
-    to: '/admin/settings',
-    label: 'Settings',
-    icon: Settings,
+    to: '/admin/sub-admins',
+    label: 'Sub-Admins',
+    icon: ShieldCheck,
+    mainAdminOnly: true,
   },
 ]
 
@@ -114,18 +114,19 @@ function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
     current += `/${seg}`
     const isLast = i === segments.length - 1
     const labelMap: Record<string, string> = {
-      students: 'Students',
+      edition: 'Edition Settings',
       departments: 'Departments',
-      events: 'Events',
-      imports: 'JSON Imports',
+      programs: 'Programs',
+      events: 'Programs',
       results: 'Results',
       history: 'History',
-      penalties: 'Penalties',
+      penalties: 'Department Penalties',
+      timetable: 'Schedule',
       schedule: 'Schedule',
       announcements: 'Announcements',
-      templates: 'Poster Templates',
-      'audit-logs': 'Audit Logs',
-      settings: 'Settings',
+      templates: 'Result Templates',
+      'sub-admins': 'Sub-Admins',
+      settings: 'Edition Settings',
       new: 'New',
       entries: 'Entries',
     }
@@ -139,7 +140,7 @@ function getBreadcrumbs(pathname: string): { label: string; to?: string }[] {
 export function AdminLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const location = useLocation()
-  const { me, isDevPreview, hasPermission, logout } = useAdminAuth()
+  const { me, isMainAdmin, isDevPreview, hasPermission, logout } = useAdminAuth()
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -155,7 +156,9 @@ export function AdminLayout() {
   }, [drawerOpen])
 
   const visibleNavItems = ADMIN_NAV_ITEMS.filter(
-    (item) => !item.permission || hasPermission(item.permission),
+    (item) =>
+      (!item.mainAdminOnly || isMainAdmin) &&
+      (!item.permission || hasPermission(item.permission)),
   )
 
   const breadcrumbs = getBreadcrumbs(location.pathname)
@@ -248,7 +251,7 @@ export function AdminLayout() {
           />
           <aside
             aria-label="Mobile admin navigation"
-            className="relative z-10 w-72 max-w-full border-r border-line bg-paper shadow-xl"
+            className="relative z-10 h-full w-72 max-w-full overflow-y-auto border-r border-line bg-paper shadow-xl"
           >
             <button
               type="button"
@@ -272,6 +275,7 @@ export function AdminLayout() {
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation menu"
+                aria-expanded={drawerOpen}
                 className="rounded-xl border border-line bg-paper p-2 text-ink hover:bg-cream lg:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />

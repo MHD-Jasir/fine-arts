@@ -80,8 +80,83 @@ export function ResultsPage() {
         as="h1"
         eyebrow="Official Declarations"
         title="Published Results"
-        subtitle="Browse active published results by program, category, stage, classification, department, or student."
+        subtitle="Browse active published results across On-Stage and Off-Stage Individual and Group programs."
       />
+
+      {/* Four Primary Result Views (Spec 4.3) */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Card className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-coral">
+            On-Stage Programs
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setStageType('onstage')
+                setClassification('individual')
+              }}
+              className={
+                stageType === 'onstage' && classification === 'individual'
+                  ? 'rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-cream'
+                  : 'rounded-xl border border-line bg-cream px-4 py-2 text-sm font-semibold text-ink hover:bg-line/50'
+              }
+            >
+              On-Stage · Individual
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStageType('onstage')
+                setClassification('group')
+              }}
+              className={
+                stageType === 'onstage' && classification === 'group'
+                  ? 'rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-cream'
+                  : 'rounded-xl border border-line bg-cream px-4 py-2 text-sm font-semibold text-ink hover:bg-line/50'
+              }
+            >
+              On-Stage · Group
+            </button>
+          </div>
+        </Card>
+
+        <Card className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet">
+            Off-Stage Programs
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setStageType('offstage')
+                setClassification('individual')
+              }}
+              className={
+                stageType === 'offstage' && classification === 'individual'
+                  ? 'rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-cream'
+                  : 'rounded-xl border border-line bg-cream px-4 py-2 text-sm font-semibold text-ink hover:bg-line/50'
+              }
+            >
+              Off-Stage · Individual
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStageType('offstage')
+                setClassification('group')
+              }}
+              className={
+                stageType === 'offstage' && classification === 'group'
+                  ? 'rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-cream'
+                  : 'rounded-xl border border-line bg-cream px-4 py-2 text-sm font-semibold text-ink hover:bg-line/50'
+              }
+            >
+              Off-Stage · Group
+            </button>
+          </div>
+        </Card>
+      </div>
 
       <Card className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
