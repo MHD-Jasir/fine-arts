@@ -10,7 +10,12 @@ export interface AdminEvent {
   stageType: EventStageType
   source: EventSource
   active: boolean
+  date?: string
+  startTime?: string
+  endTime?: string
+  venue?: string
   description?: string
+  instructions?: string
   publishedResultStatus?: string | null
   entriesCount?: number
   createdAt?: string
@@ -24,12 +29,30 @@ export interface AdminEventListParams {
   active?: 'true' | 'false' | ''
 }
 
-export interface CreateOnstageEventPayload {
+export interface CreateProgramPayload {
   name: string
   code?: string
   participationType: EventParticipationType
-  stageType: 'onstage'
+  stageType: EventStageType
+  date?: string
+  startTime?: string
+  endTime?: string
+  venue?: string
   description?: string
+  instructions?: string
+}
+
+export type CreateOnstageEventPayload = CreateProgramPayload
+
+export interface UpdateProgramPayload {
+  name?: string
+  code?: string
+  date?: string
+  startTime?: string
+  endTime?: string
+  venue?: string
+  description?: string
+  instructions?: string
 }
 
 export interface EntryMember {
@@ -46,6 +69,7 @@ export interface AdminEventEntry {
   participationType: EventParticipationType
   departmentId: string
   departmentName: string
+  teamName?: string
   members: EntryMember[]
   createdAt?: string
 }
@@ -56,5 +80,6 @@ export interface CreateIndividualEntryPayload {
 
 export interface CreateGroupEntryPayload {
   departmentId: string
+  teamName?: string
   memberStudentIds: string[]
 }

@@ -2,9 +2,12 @@ import { Link, useParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
+  Download,
   Medal,
+  Printer,
   Users,
 } from 'lucide-react'
+import { env, isApiConfigured } from '../../config/env'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { PublicPosterGenerator } from '../../components/data-display/PublicPosterGenerator'
@@ -70,9 +73,36 @@ export function ResultDetailPage() {
                 ) : null}
               </div>
 
-              {result.status === 'published' && result.poster?.available ? (
-                <PublicPosterGenerator result={result} />
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2 no-print">
+                {result.status === 'published' ? (
+                  isApiConfigured ? (
+                    <a
+                      href={
+                        result.pdfUrl ??
+                        `${env.VITE_API_BASE_URL.replace(/\/+$/, '')}/downloads/results/${encodeURIComponent(result.eventId)}.pdf`
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl border border-line bg-cream px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-line/50"
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      Download PDF
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-2 rounded-xl border border-line bg-cream px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-line/50"
+                    >
+                      <Printer className="h-4 w-4" aria-hidden="true" />
+                      Print / Save PDF
+                    </button>
+                  )
+                ) : null}
+                {result.status === 'published' && result.poster?.available ? (
+                  <PublicPosterGenerator result={result} />
+                ) : null}
+              </div>
             </div>
           </Card>
 
@@ -91,6 +121,20 @@ export function ResultDetailPage() {
                 </div>
               </div>
             </Card>
+          ) : result.notAwarded ? (
+            <Card className="border-line bg-cream/70">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-ink-soft" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h2 className="font-display text-lg font-bold text-ink">
+                    Not Awarded
+                  </h2>
+                  <p className="text-sm text-ink-soft">
+                    This program result has been officially marked as Not Awarded.
+                  </p>
+                </div>
+              </div>
+            </Card>
           ) : result.positions.length === 0 ? (
             <EmptyState
               title="No winner entries listed"
@@ -100,17 +144,27 @@ export function ResultDetailPage() {
             <div className="space-y-4">
               {result.positions.map((posGroup) => (
                 <Card key={posGroup.position} className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-line pb-3">
-                    <Medal
-                      className="h-5 w-5 text-gold"
-                      aria-hidden="true"
-                    />
-                    <h2 className="font-display text-xl font-bold text-ink">
-                      {posGroup.label}
-                    </h2>
+                  <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+                    <div className="flex items-center gap-2">
+                      <Medal
+                        className="h-5 w-5 text-gold"
+                        aria-hidden="true"
+                      />
+                      <h2 className="font-display text-xl font-bold text-ink">
+                        {posGroup.label}
+                      </h2>
+                    </div>
+                    {posGroup.notAwarded ? (
+                      <Badge variant="neutral">Not Awarded</Badge>
+                    ) : null}
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  {posGroup.notAwarded ? (
+                    <p className="text-sm font-medium text-ink-soft">
+                      This position was officially marked as Not Awarded.
+                    </p>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
                     {posGroup.winners.map((winner) => (
                       <div
                         key={winner.entryId}
@@ -148,6 +202,7 @@ export function ResultDetailPage() {
                       </div>
                     ))}
                   </div>
+                  )}
                 </Card>
               ))}
             </div>

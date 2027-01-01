@@ -5,6 +5,7 @@ import {
   createAdminPenalty,
   fetchAdminPenalties,
   reverseAdminPenalty,
+  updateAdminPenalty,
 } from './api'
 import type { CreatePenaltyPayload, ReversePenaltyPayload } from './types'
 
@@ -19,6 +20,25 @@ export function useCreatePenalty() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: CreatePenaltyPayload) => createAdminPenalty(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminPenaltyKeys.all })
+      void queryClient.invalidateQueries({
+        queryKey: leaderboardKeys.departments,
+      })
+    },
+  })
+}
+
+export function useUpdatePenalty() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      penaltyId,
+      payload,
+    }: {
+      penaltyId: string
+      payload: CreatePenaltyPayload
+    }) => updateAdminPenalty(penaltyId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminPenaltyKeys.all })
       void queryClient.invalidateQueries({

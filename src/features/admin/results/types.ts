@@ -64,6 +64,8 @@ export interface AdminResultRevision {
   revisionNumber: number
   status: ResultRevisionStatus
   winners: ResultWinnerItem[]
+  notAwardedPositions?: (1 | 2 | 3)[]
+  withdrawnFromPublic?: boolean
   createdBy?: string
   publishedAt?: string | null
   updatedAt?: string
@@ -88,6 +90,7 @@ export interface SaveResultDraftPayload {
     entryId: string
     position: 1 | 2 | 3
   }[]
+  notAwardedPositions?: (1 | 2 | 3)[]
 }
 
 export interface RecallResultPayload {

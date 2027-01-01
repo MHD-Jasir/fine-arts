@@ -8,10 +8,12 @@ import { Container } from './Container'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', end: true },
+  { to: '/timetable', label: 'Timetable', end: false },
   { to: '/results', label: 'Results', end: false },
-  { to: '/leaderboard', label: 'Leaderboard', end: false },
-  { to: '/schedule', label: 'Schedule', end: false },
+  { to: '/leaderboard/students', label: 'Student Leaderboard', end: false },
+  { to: '/leaderboard/departments', label: 'Department Leaderboard', end: false },
   { to: '/announcements', label: 'Announcements', end: false },
+  { to: '/downloads', label: 'Downloads', end: false },
 ] as const
 
 interface HeaderProps {

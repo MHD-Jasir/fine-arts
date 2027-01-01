@@ -4,11 +4,14 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Download,
   MapPin,
   PauseCircle,
   PlayCircle,
+  Printer,
   XCircle,
 } from 'lucide-react'
+import { env, isApiConfigured } from '../../config/env'
 import { Badge, type BadgeVariant } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { SectionHeading } from '../../components/data-display/SectionHeading'
@@ -64,8 +67,30 @@ export function SchedulePage() {
       <SectionHeading
         as="h1"
         eyebrow="Stage & Venue"
-        title="Festival Schedule"
-        subtitle="Authoritative stage timings, venues, and live event statuses."
+        title="Competition Timetable"
+        subtitle="Authoritative stage timings, venues, and live program statuses."
+        action={
+          isApiConfigured ? (
+            <a
+              href={`${env.VITE_API_BASE_URL.replace(/\/+$/, '')}/downloads/timetable.pdf`}
+              target="_blank"
+              rel="noreferrer"
+              className="no-print inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-ink/90"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Download Timetable PDF
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="no-print inline-flex items-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Print / Save PDF
+            </button>
+          )
+        }
       />
 
       {query.isLoading ? (

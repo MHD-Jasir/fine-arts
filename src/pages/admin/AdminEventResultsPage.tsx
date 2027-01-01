@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, FileEdit, History, Plus, RotateCcw } from 'lucide-react'
 import { Badge, type BadgeVariant } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
@@ -33,7 +33,11 @@ function statusVariant(status: ResultRevisionStatus): BadgeVariant {
 
 export function AdminEventResultsPage() {
   const { eventId = '' } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
+  const publishedMessage = (
+    location.state as { publishedMessage?: string } | null
+  )?.publishedMessage
   const { hasPermission } = useAdminAuth()
   const canWrite = hasPermission('results:write') || hasPermission('events:write')
 
@@ -98,6 +102,15 @@ export function AdminEventResultsPage() {
           ) : undefined
         }
       />
+
+      {publishedMessage ? (
+        <div
+          role="status"
+          className="rounded-xl border border-pine/30 bg-pine/10 p-3 text-sm text-pine"
+        >
+          {publishedMessage}
+        </div>
+      ) : null}
 
       {actionError ? (
         <div

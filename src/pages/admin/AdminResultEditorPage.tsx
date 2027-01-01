@@ -28,6 +28,7 @@ import {
   useResultRevision,
   useSaveResultDraft,
   useValidateResultRevision,
+  useWithdrawResultFromPublic,
 } from '../../features/admin/results/queries'
 import type {
   RecallReason,
@@ -72,17 +73,22 @@ export function AdminResultEditorPage() {
   const recallWholeMutation = useRecallWholeResult(revisionId)
   const recallWinnerMutation = useRecallSingleWinner(revisionId)
   const restoreWinnerMutation = useRestoreRecalledWinner(revisionId)
+  const withdrawMutation = useWithdrawResultFromPublic(revisionId)
   const correctionMutation = useCreateCorrectionRevision()
 
   const [draftWinners, setDraftWinners] = useState<DraftWinnerSlot[]>([])
+  const [notAwardedPositions, setNotAwardedPositions] = useState<(1 | 2 | 3)[]>([])
   const [selectedEntryByPos, setSelectedEntryByPos] = useState<
     Record<1 | 2 | 3, string>
   >({ 1: '', 2: '', 3: '' })
   const [validationPreview, setValidationPreview] =
     useState<ResultValidationPreview | null>(null)
   const [confirmPublishOpen, setConfirmPublishOpen] = useState(false)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
   const [recallWholeOpen, setRecallWholeOpen] = useState(false)
   const [recallWinnerTarget, setRecallWinnerTarget] =
+    useState<ResultWinnerItem | null>(null)
+  const [restoreWinnerTarget, setRestoreWinnerTarget] =
     useState<ResultWinnerItem | null>(null)
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
@@ -97,6 +103,7 @@ export function AdminResultEditorPage() {
           position: w.position,
         })),
       )
+      setNotAwardedPositions(revision.notAwardedPositions ?? [])
     }
   }, [revision])
 
@@ -127,10 +134,25 @@ export function AdminResultEditorPage() {
     setValidationPreview(null)
   }
 
+  const toggleNotAwarded = (position: 1 | 2 | 3) => {
+    setNotAwardedPositions((prev) => {
+      const exists = prev.includes(position)
+      if (!exists) {
+        setDraftWinners((w) => w.filter((slot) => slot.position !== position))
+        return [...prev, position]
+      }
+      return prev.filter((p) => p !== position)
+    })
+    setValidationPreview(null)
+  }
+
   const handleSaveDraft = async () => {
     setFeedback(null)
     try {
-      await saveMutation.mutateAsync({ winners: draftWinners })
+      await saveMutation.mutateAsync({
+        winners: draftWinners,
+        notAwardedPositions,
+      })
       setFeedback({ type: 'success', message: 'Draft revision saved.' })
     } catch (err) {
       setFeedback({
@@ -167,6 +189,11 @@ export function AdminResultEditorPage() {
       })
       navigate(
         `/admin/events/${encodeURIComponent(updated.eventId)}/results`,
+        {
+          state: {
+            publishedMessage: `Revision #${updated.revisionNumber} published to public results and leaderboards.`,
+          },
+        },
       )
     } catch (err) {
       setConfirmPublishOpen(false)
@@ -300,6 +327,17 @@ export function AdminResultEditorPage() {
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
                     Create Correction
                   </button>
+                  {!revision.withdrawnFromPublic ? (
+                    <button
+                      type="button"
+                      onClick={() => setWithdrawOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber/40 bg-amber/10 px-3.5 py-2 text-xs font-semibold text-ink hover:bg-amber/20"
+                    >
+                      Withdraw from Public View
+                    </button>
+                  ) : (
+                    <Badge variant="danger">Withdrawn from Public View</Badge>
+                  )}
                   <button
                     type="button"
                     onClick={() => setRecallWholeOpen(true)}
@@ -346,11 +384,26 @@ export function AdminResultEditorPage() {
 
               return (
                 <Card key={position} className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-line pb-2.5">
-                    <Medal className="h-5 w-5 text-gold" aria-hidden="true" />
-                    <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                      {heading}
-                    </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <Medal className="h-5 w-5 text-gold" aria-hidden="true" />
+                      <h2 className="font-display text-lg font-bold tracking-wide text-ink">
+                        {heading}
+                      </h2>
+                    </div>
+                    {isDraft ? (
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-soft">
+                        <input
+                          type="checkbox"
+                          checked={notAwardedPositions.includes(position)}
+                          onChange={() => toggleNotAwarded(position)}
+                          className="h-4 w-4 rounded border-line"
+                        />
+                        Mark Not Awarded
+                      </label>
+                    ) : notAwardedPositions.includes(position) ? (
+                      <Badge variant="neutral">Not Awarded</Badge>
+                    ) : null}
                   </div>
 
                   {isDraft ? (
@@ -471,11 +524,7 @@ export function AdminResultEditorPage() {
                               <button
                                 type="button"
                                 disabled={restoreWinnerMutation.isPending}
-                                onClick={() =>
-                                  void restoreWinnerMutation.mutateAsync(
-                                    winner.winnerId,
-                                  )
-                                }
+                                onClick={() => setRestoreWinnerTarget(winner)}
                                 className="rounded-lg border border-pine/30 bg-pine/10 px-3 py-1.5 text-xs font-semibold text-pine"
                               >
                                 Restore Winner
@@ -646,6 +695,68 @@ export function AdminResultEditorPage() {
           onCancel={() => setRecallWinnerTarget(null)}
         />
       ) : null}
+      <ConfirmDialog
+        open={Boolean(restoreWinnerTarget)}
+        title="Restore Recalled Winner"
+        description="Restore this recalled winner entry to active published status?"
+        confirmLabel="Restore Winner"
+        variant="primary"
+        isPending={restoreWinnerMutation.isPending}
+        onConfirm={() => {
+          if (!restoreWinnerTarget) return
+          void restoreWinnerMutation
+            .mutateAsync(restoreWinnerTarget.winnerId)
+            .then(() => {
+              setRestoreWinnerTarget(null)
+              setFeedback({
+                type: 'success',
+                message: 'Winner entry restored.',
+              })
+            })
+            .catch((err) => {
+              setRestoreWinnerTarget(null)
+              setFeedback({
+                type: 'error',
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : 'Unable to restore winner.',
+              })
+            })
+        }}
+        onCancel={() => setRestoreWinnerTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={withdrawOpen}
+        title="Withdraw Result from Public View"
+        description="This result will no longer be visible on public pages. Withdrawal is not deletion — the revision and audit record remain preserved."
+        confirmLabel="Withdraw from Public View"
+        variant="danger"
+        isPending={withdrawMutation.isPending}
+        onConfirm={() => {
+          void withdrawMutation
+            .mutateAsync()
+            .then(() => {
+              setWithdrawOpen(false)
+              setFeedback({
+                type: 'success',
+                message: 'Result withdrawn from public view.',
+              })
+            })
+            .catch((err) => {
+              setWithdrawOpen(false)
+              setFeedback({
+                type: 'error',
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : 'Unable to withdraw result.',
+              })
+            })
+        }}
+        onCancel={() => setWithdrawOpen(false)}
+      />
     </div>
   )
 }

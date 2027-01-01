@@ -38,6 +38,8 @@ export function LeaderboardPage({
 }: LeaderboardPageProps) {
   const [filter, setFilter] = useState<IndividualLeaderboardFilter>('overall')
   const [search, setSearch] = useState('')
+  const [departmentFilter, setDepartmentFilter] = useState('')
+  const [yearFilter, setYearFilter] = useState('')
   const [exportError, setExportError] = useState<string | null>(null)
   const [isExporting, setIsExporting] = useState(false)
 
@@ -45,6 +47,8 @@ export function LeaderboardPage({
   const individualQuery = useIndividualLeaderboard({
     filter,
     search: search.trim() || undefined,
+    department: departmentFilter.trim() || undefined,
+    year: yearFilter.trim() || undefined,
   })
 
   const activeFilterLabel =
@@ -161,7 +165,12 @@ export function LeaderboardPage({
                           #{row.rank}
                         </td>
                         <td className="px-5 py-3.5 font-semibold text-ink">
-                          {row.departmentName}
+                          <Link
+                            to={`/departments/${encodeURIComponent(row.departmentId)}`}
+                            className="hover:text-coral hover:underline"
+                          >
+                            {row.departmentName}
+                          </Link>
                         </td>
                         <td className="px-5 py-3.5 text-right text-ink-soft">
                           {row.earnedPoints}
@@ -187,7 +196,12 @@ export function LeaderboardPage({
                     <div className="flex items-center gap-2.5">
                       <Badge variant="gold">#{row.rank}</Badge>
                       <h2 className="font-display text-base font-bold text-ink">
-                        {row.departmentName}
+                        <Link
+                          to={`/departments/${encodeURIComponent(row.departmentId)}`}
+                          className="hover:text-coral hover:underline"
+                        >
+                          {row.departmentName}
+                        </Link>
                       </h2>
                     </div>
                     <span className="text-base font-bold text-coral">
@@ -215,14 +229,27 @@ export function LeaderboardPage({
               options={INDIVIDUAL_FILTERS}
             />
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
               <SearchInput
                 id="individual-leaderboard-search"
                 label="Search Student"
                 value={search}
                 onChange={setSearch}
                 placeholder="Search by student name..."
-                className="sm:max-w-sm"
+              />
+              <SearchInput
+                id="individual-leaderboard-dept"
+                label="Department (Optional)"
+                value={departmentFilter}
+                onChange={setDepartmentFilter}
+                placeholder="Filter department..."
+              />
+              <SearchInput
+                id="individual-leaderboard-year"
+                label="Year (Optional)"
+                value={yearFilter}
+                onChange={setYearFilter}
+                placeholder="e.g. 1, 2, 3, PG1..."
               />
 
               <button

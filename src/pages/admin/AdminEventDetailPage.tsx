@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Power, Users } from 'lucide-react'
+import { ArrowLeft, Pencil, Power, Save, Users, X } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog'
@@ -11,6 +11,7 @@ import {
   useAdminEventDetail,
   useEventEntries,
   useSetEventStatus,
+  useUpdateAdminEvent,
 } from '../../features/admin/events/queries'
 
 export function AdminEventDetailPage() {
@@ -21,11 +22,66 @@ export function AdminEventDetailPage() {
   const eventQuery = useAdminEventDetail(eventId)
   const entriesQuery = useEventEntries(eventId)
   const statusMutation = useSetEventStatus(eventId)
+  const updateMutation = useUpdateAdminEvent(eventId)
 
   const [confirmToggle, setConfirmToggle] = useState(false)
-  const [feedback, setFeedback] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState('')
+  const [code, setCode] = useState('')
+  const [date, setDate] = useState('')
+  const [startTime, setStartTime] = useState('')
+  const [endTime, setEndTime] = useState('')
+  const [venue, setVenue] = useState('')
+  const [description, setDescription] = useState('')
+  const [instructions, setInstructions] = useState('')
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
 
   const event = eventQuery.data
+
+  useEffect(() => {
+    if (event) {
+      setName(event.name)
+      setCode(event.code ?? '')
+      setDate(event.date ?? '')
+      setStartTime(event.startTime ?? '')
+      setEndTime(event.endTime ?? '')
+      setVenue(event.venue ?? '')
+      setDescription(event.description ?? '')
+      setInstructions(event.instructions ?? '')
+    }
+  }, [event])
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) {
+      setFeedback({ type: 'error', message: 'Program name is required.' })
+      return
+    }
+    setFeedback(null)
+    try {
+      await updateMutation.mutateAsync({
+        name: name.trim(),
+        code: code.trim() || undefined,
+        date: date.trim() || undefined,
+        startTime: startTime.trim() || undefined,
+        endTime: endTime.trim() || undefined,
+        venue: venue.trim() || undefined,
+        description: description.trim() || undefined,
+        instructions: instructions.trim() || undefined,
+      })
+      setEditing(false)
+      setFeedback({ type: 'success', message: 'Program details updated.' })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Unable to update program.',
+      })
+    }
+  }
 
   const handleToggleStatus = async () => {
     if (!event) return
@@ -33,10 +89,16 @@ export function AdminEventDetailPage() {
     try {
       await statusMutation.mutateAsync(!event.active)
       setConfirmToggle(false)
+      setFeedback({
+        type: 'success',
+        message: `Program ${event.active ? 'deactivated' : 'activated'}.`,
+      })
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Unable to update event status.',
-      )
+      setFeedback({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Unable to update program status.',
+      })
       setConfirmToggle(false)
     }
   }
@@ -97,6 +159,25 @@ export function AdminEventDetailPage() {
               {canWrite ? (
                 <button
                   type="button"
+                  onClick={() => setEditing((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink hover:bg-cream"
+                >
+                  {editing ? (
+                    <>
+                      <X className="h-4 w-4" aria-hidden="true" />
+                      Cancel Edit
+                    </>
+                  ) : (
+                    <>
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                      Edit Program
+                    </>
+                  )}
+                </button>
+              ) : null}
+              {canWrite ? (
+                <button
+                  type="button"
                   onClick={() => setConfirmToggle(true)}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink hover:bg-cream"
                 >
@@ -109,11 +190,168 @@ export function AdminEventDetailPage() {
 
           {feedback ? (
             <div
-              role="alert"
-              className="rounded-xl border border-danger/25 bg-danger/10 p-3 text-sm text-danger"
+              role={feedback.type === 'error' ? 'alert' : 'status'}
+              className={
+                feedback.type === 'error'
+                  ? 'rounded-xl border border-danger/25 bg-danger/10 p-3 text-sm text-danger'
+                  : 'rounded-xl border border-pine/30 bg-pine/10 p-3 text-sm text-pine'
+              }
             >
-              {feedback}
+              {feedback.message}
             </div>
+          ) : null}
+
+          {editing ? (
+            <Card>
+              <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-4">
+                <h2 className="font-display text-lg font-bold text-ink">
+                  Edit Program Details
+                </h2>
+                <p className="text-xs text-ink-soft">
+                  Category ({event.stageType === 'onstage' ? 'On-Stage' : 'Off-Stage'}) and Type (
+                  {event.participationType === 'group' ? 'Group' : 'Individual'}) are locked to prevent accidental score or entry mismatches.
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="edit-prog-name"
+                      className="mb-1 block text-xs font-semibold text-ink-soft"
+                    >
+                      Program Name *
+                    </label>
+                    <input
+                      id="edit-prog-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="edit-prog-code"
+                      className="mb-1 block text-xs font-semibold text-ink-soft"
+                    >
+                      Code
+                    </label>
+                    <input
+                      id="edit-prog-code"
+                      type="text"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="edit-prog-date"
+                      className="mb-1 block text-xs font-semibold text-ink-soft"
+                    >
+                      Date
+                    </label>
+                    <input
+                      id="edit-prog-date"
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="edit-prog-venue"
+                      className="mb-1 block text-xs font-semibold text-ink-soft"
+                    >
+                      Venue
+                    </label>
+                    <input
+                      id="edit-prog-venue"
+                      type="text"
+                      value={venue}
+                      onChange={(e) => setVenue(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="edit-prog-start"
+                      className="mb-1 block text-xs font-semibold text-ink-soft"
+                    >
+                      Start Time
+                    </label>
+                    <input
+                      id="edit-prog-start"
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="edit-prog-end"
+                      className="mb-1 block text-xs font-semibold text-ink-soft"
+                    >
+                      End Time
+                    </label>
+                    <input
+                      id="edit-prog-end"
+                      type="time"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-prog-desc"
+                    className="mb-1 block text-xs font-semibold text-ink-soft"
+                  >
+                    Description
+                  </label>
+                  <textarea
+                    id="edit-prog-desc"
+                    rows={2}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-prog-inst"
+                    className="mb-1 block text-xs font-semibold text-ink-soft"
+                  >
+                    Instructions
+                  </label>
+                  <textarea
+                    id="edit-prog-inst"
+                    rows={2}
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                    className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(false)}
+                    className="rounded-xl border border-line bg-paper px-4 py-2 text-sm font-semibold text-ink"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updateMutation.isPending}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-cream disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </Card>
           ) : null}
 
           <Card className="space-y-3">

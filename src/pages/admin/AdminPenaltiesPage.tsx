@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertTriangle, MinusCircle, RotateCcw } from 'lucide-react'
+import { AlertTriangle, MinusCircle, Pencil, RotateCcw } from 'lucide-react'
 import { Badge } from '../../components/data-display/Badge'
 import { Card } from '../../components/data-display/Card'
 import { SectionHeading } from '../../components/data-display/SectionHeading'
@@ -15,6 +15,7 @@ import {
   useAdminPenalties,
   useCreatePenalty,
   useReversePenalty,
+  useUpdatePenalty,
 } from '../../features/admin/penalties/queries'
 import {
   penaltyFormSchema,
@@ -30,8 +31,12 @@ export function AdminPenaltiesPage() {
   const departmentsQuery = useAdminDepartments()
   const penaltiesQuery = useAdminPenalties()
   const createMutation = useCreatePenalty()
+  const updateMutation = useUpdatePenalty()
   const reverseMutation = useReversePenalty()
 
+  const [editingPenalty, setEditingPenalty] = useState<DepartmentPenalty | null>(
+    null,
+  )
   const [pendingSubmit, setPendingSubmit] = useState<PenaltyFormValues | null>(
     null,
   )
@@ -62,19 +67,31 @@ export function AdminPenaltiesPage() {
   const handleConfirmPenalty = async () => {
     if (!pendingSubmit) return
     try {
-      await createMutation.mutateAsync(pendingSubmit)
+      if (editingPenalty) {
+        await updateMutation.mutateAsync({
+          penaltyId: editingPenalty.penaltyId,
+          payload: pendingSubmit,
+        })
+        setEditingPenalty(null)
+        setFeedback({
+          type: 'success',
+          message: 'Department penalty updated.',
+        })
+      } else {
+        await createMutation.mutateAsync(pendingSubmit)
+        setFeedback({
+          type: 'success',
+          message: 'Department penalty applied.',
+        })
+      }
       setPendingSubmit(null)
       reset({ departmentId: '', deductionAmount: 1, remarks: '' })
-      setFeedback({
-        type: 'success',
-        message: 'Department penalty applied.',
-      })
     } catch (err) {
       setPendingSubmit(null)
       setFeedback({
         type: 'error',
         message:
-          err instanceof Error ? err.message : 'Unable to apply penalty.',
+          err instanceof Error ? err.message : 'Unable to save penalty.',
       })
     }
   }
@@ -267,17 +284,34 @@ export function AdminPenaltiesPage() {
               </div>
 
               {canWrite && !pen.reversed ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReverseTarget(pen)
-                    setReverseReason('')
-                  }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 py-2 text-xs font-semibold text-ink hover:bg-line/50"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reverse Penalty
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPenalty(pen)
+                      reset({
+                        departmentId: pen.departmentId,
+                        deductionAmount: pen.deductionAmount,
+                        remarks: pen.remarks,
+                      })
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-paper px-3.5 py-2 text-xs font-semibold text-ink hover:bg-cream"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReverseTarget(pen)
+                      setReverseReason('')
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 py-2 text-xs font-semibold text-ink hover:bg-line/50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Cancel Penalty
+                  </button>
+                </div>
               ) : null}
             </Card>
           ))}
@@ -286,14 +320,18 @@ export function AdminPenaltiesPage() {
 
       <ConfirmDialog
         open={Boolean(pendingSubmit)}
-        title="Confirm Department Penalty"
+        title={
+          editingPenalty
+            ? 'Confirm Penalty Update'
+            : 'Confirm Department Penalty'
+        }
         description={
           pendingSubmit
-            ? `Apply a deduction of ${pendingSubmit.deductionAmount} points? This will immediately affect the department leaderboard.`
+            ? `${editingPenalty ? 'Update' : 'Apply'} a deduction of ${pendingSubmit.deductionAmount} points? This will immediately affect the department leaderboard.`
             : ''
         }
-        confirmLabel="Apply Penalty"
-        isPending={createMutation.isPending}
+        confirmLabel={editingPenalty ? 'Update Penalty' : 'Apply Penalty'}
+        isPending={createMutation.isPending || updateMutation.isPending}
         onConfirm={() => void handleConfirmPenalty()}
         onCancel={() => setPendingSubmit(null)}
       />

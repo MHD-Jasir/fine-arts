@@ -30,6 +30,7 @@ export interface WinnerStudentLink {
 export interface ResultWinnerEntry {
   entryId: string
   departmentName: string
+  teamName?: string
   points?: number
   students: WinnerStudentLink[]
 }
@@ -37,6 +38,7 @@ export interface ResultWinnerEntry {
 export interface ResultPositionGroup {
   position: 1 | 2 | 3
   label: string
+  notAwarded?: boolean
   winners: ResultWinnerEntry[]
 }
 
@@ -48,6 +50,10 @@ export interface PublicEventResultDetail {
   classification: EventClassification
   stageType: StageType
   category: string
+  date?: string
+  venue?: string
+  pdfUrl?: string
+  notAwarded?: boolean
   status: 'published' | 'recalled'
   publishedAt?: string
   recalledMessage?: string
